@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4ff">
+  <meta name="description" content="Discover books from global catalogues, read legal free ebooks and learn with BookBuddy AI.">
+  <title>BookBuddy AI · Discover, read and grow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="#top"><span class="brand-mark">b<span>✦</span></span><span><strong>bookbuddy</strong><small>discover · read · grow</small></span></a>
+    <div class="side-label">YOUR READING WORLD</div>
+    <nav class="side-nav">
+      <a class="nav-link active" href="#library"><span>⌕</span> Discover books</a>
+      <a class="nav-link" href="#reading"><span>✎</span> Reading desk</a>
+      <a class="nav-link" href="#ask"><span>✦</span> Ask BookBuddy</a>
+      <a class="nav-link" href="#quiz"><span>☷</span> Smart quiz</a>
+      <a class="nav-link" href="#voice"><span>♫</span> Voice & languages</a>
+      <a class="nav-link" href="#progress"><span>◷</span> My progress</a>
+    </nav>
+    <div class="sidebar-note"><div class="note-sparkle">✦</div><strong>A world of books<br>within reach.</strong><p>Discover stories, learn in your language and keep turning pages.</p></div>
+    <div class="sidebar-bottom"><span class="status-dot"></span> Built by PageForge AI</div>
+  </aside>
+
+  <main class="main-content" id="top">
+    <header class="topbar">
+      <div class="crumb">YOUR READING WORLD <span>/</span> BOOKBUDDY AI</div>
+      <div class="topbar-right"><span class="api-pill" id="apiStatus"><i></i> Checking Sarvam…</span><div class="avatar">B</div></div>
+    </header>
+
+    <section class="hero global-hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span>✦</span> STORIES HAVE NO BORDERS</div>
+        <h1>Find your next story.<br><em>Read beyond limits.</em></h1>
+        <p>Explore book catalogues, find free-to-read titles and learn with an AI companion in English, Hindi, Punjabi and Mandarin Chinese.</p>
+        <a class="primary-link" href="#library">Explore the global library <span>↗</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true"><div class="sun-disc"></div><div class="spark spark-one">✦</div><div class="spark spark-two">✧</div><div class="book-stack book-back"></div><div class="book-stack book-front"><div class="book-line"></div><div class="book-title-art">Stories<br>without<br>borders</div><div class="book-flower">✿</div></div><div class="art-caption">READ · WONDER · GROW</div></div>
+    </section>
+
+    <section class="quick-stats">
+      <article class="stat-card stat-lilac"><div class="stat-icon">◷</div><div><span class="stat-label">TODAY'S READING</span><strong id="minutesRead">0 <small>min</small></strong><p>Keep your pages turning</p></div></article>
+      <article class="stat-card stat-peach"><div class="stat-icon">♧</div><div><span class="stat-label">BOOKS FINISHED</span><strong id="booksFinished">0</strong><p>Every book is a new journey</p></div></article>
+      <article class="stat-card stat-mint"><div class="stat-icon">✦</div><div><span class="stat-label">DAILY GOAL</span><strong><span id="goalProgress">0</span><small> / 20 min</small></strong><div class="mini-progress"><span id="goalBar"></span></div></div></article>
+    </section>
+
+    <section class="section-heading" id="library">
+      <div><div class="eyebrow">A LIBRARY WITHOUT BORDERS</div><h2>Discover your next book.</h2><p class="section-subtitle">Search a global catalogue and see where a book can legally be read or borrowed.</p></div>
+      <span class="model-label">Open Library + Project Gutenberg</span>
+    </section>
+    <section class="panel library-panel">
+      <div class="library-search-row">
+        <input id="bookSearch" class="text-input" placeholder="Search by book title, author or topic…" maxlength="140">
+        <select id="bookLanguage" class="select-input" aria-label="Book language"><option value="all">All languages</option><option value="English">English</option><option value="Hindi">Hindi</option><option value="Punjabi">Punjabi</option><option value="Mandarin Chinese">Mandarin Chinese</option></select>
+        <label class="free-toggle"><input type="checkbox" id="freeOnly"> Free / borrowable</label>
+        <button class="button button-primary" id="searchBooks">Search books</button>
+      </div>
+      <div class="library-note">Open Library provides catalogue and availability information. Project Gutenberg offers free ebooks; its public-domain status is based on US law. Access and copyright may differ in your country. Some books are preview-only or borrow-only.</div>
+      <div class="library-toolbar"><span id="libraryStatus">Try a search such as “Pride and Prejudice”, “Punjabi poetry” or “Chinese literature”.</span><span id="savedCount">0 saved</span></div>
+      <div id="bookResults" class="book-grid"><div class="library-placeholder"><span>✧</span><strong>Your next favourite book is waiting.</strong><p>Search the catalogue to discover available titles.</p></div></div>
+    </section>
+
+    <section class="section-heading compact-heading" id="reading">
+      <div><div class="eyebrow">YOUR READING DESK</div><h2>Understand what you read.</h2><p class="section-subtitle">Paste a passage or upload a text-based TXT/PDF. Use Sarvam Vision for scanned PDFs.</p></div>
+      <div class="model-label"><span class="tiny-pulse"></span> Powered by <strong>{{ model }}</strong></div>
+    </section>
+    <section class="workspace-grid">
+      <article class="panel chapter-panel">
+        <div class="panel-heading"><div class="panel-icon lavender-icon">▤</div><div><h3>Your chapter</h3><p>Paste a passage or add a document.</p></div></div>
+        <label class="field-label" for="chapterTitle">BOOK OR CHAPTER TITLE</label>
+        <input id="chapterTitle" class="text-input" maxlength="140" placeholder="e.g. The Joy of Reading">
+        <div class="field-row"><label class="field-label" for="chapterText">CHAPTER TEXT</label><span class="char-count" id="charCount">0 / 24,000</span></div>
+        <textarea id="chapterText" class="chapter-input" maxlength="24000" placeholder="Paste a chapter or passage here…"></textarea>
+        <div class="upload-row"><label class="upload-button" for="chapterFile">＋ Upload TXT / PDF</label><input type="file" id="chapterFile" accept=".txt,.pdf,text/plain,application/pdf"><span class="upload-hint" id="uploadHint">Text PDF or TXT · max 12 MB</span></div>
+        <div class="upload-row doc-ai-row"><label class="upload-button" for="scanFile">✧ Scanned PDF OCR</label><input type="file" id="scanFile" accept=".pdf,application/pdf"><button class="text-button" id="parseScanned">Use Sarvam Vision</button><span class="upload-hint">Up to 20 pages; Indic/English OCR</span></div>
+        <div class="action-row"><label class="language-select">AI OUTPUT <select id="language"><option>English</option><option>Hindi</option><option>Punjabi</option><option>Mandarin Chinese</option></select></label><button class="button button-primary" id="summarizeButton">Create my summary <span>✦</span></button></div>
+        <div class="inline-message" id="chapterMessage" role="status"></div>
+        <div class="language-caveat">Mandarin AI output is experimental. Sarvam's published chat/translation language list does not include Mandarin; please verify its accuracy.</div>
+      </article>
+      <article class="panel summary-panel">
+        <div class="panel-heading"><div class="panel-icon peach-icon">✧</div><div><h3>Chapter summary</h3><p>Your ideas, made easier to remember.</p></div></div>
+        <div class="empty-state" id="summaryEmpty"><div class="empty-illustration">✎</div><strong>Your summary will appear here.</strong><p>Add chapter text and tap “Create my summary”.</p></div>
+        <div class="output-content hidden" id="summaryOutput"><div class="output-topline"><span class="result-tag">YOUR STUDY NOTES</span><button class="text-button" id="copySummary">Copy notes ↗</button></div><div class="ai-text" id="summaryText"></div><div class="result-actions"><button class="button button-soft" id="speakSummary">♫ Listen with Bulbul</button><button class="button button-outline" id="translateSummary">Translate with Mayura</button></div><audio id="summaryAudio" controls class="audio-player hidden"></audio><div class="inline-message" id="voiceMessage"></div></div>
+        <div class="panel-footnote"><span>✦</span> BookBuddy uses your supplied chapter as its source.</div>
+      </article>
+    </section>
+
+    <section class="section-heading compact-heading" id="ask"><div><div class="eyebrow">CURIOUS ABOUT SOMETHING?</div><h2>Ask BookBuddy.</h2><p class="section-subtitle">Get explanations based on the chapter you supplied.</p></div></section>
+    <section class="panel ask-panel"><div class="ask-main"><div class="panel-heading"><div class="panel-icon violet-icon">✦</div><div><h3>Your personal reading guide</h3><p>Ask about a character, an idea or a difficult sentence.</p></div></div>
+      <label class="field-label" for="readerQuestion">YOUR QUESTION</label>
+      <div class="question-row"><input id="readerQuestion" class="text-input" placeholder="What is the main lesson of this chapter?"><button class="button button-dark" id="askButton">Ask BookBuddy →</button></div>
+      <div class="suggestion-row"><span>TRY ASKING</span><button class="suggestion" data-question="What are the three most important ideas?">Three key ideas</button><button class="suggestion" data-question="Explain this chapter in simple words.">Explain simply</button><button class="suggestion" data-question="What should I remember?">What to remember</button></div>
+      <div class="answer-box hidden" id="answerBox"><div class="answer-label">✦ BOOKBUDDY'S ANSWER</div><div class="ai-text" id="answerText"></div><button class="text-button" id="copyAnswer">Copy answer ↗</button></div><div class="inline-message" id="askMessage"></div>
+      <div class="voice-question-row"><label class="upload-button" for="audioQuestion">🎙 Upload a voice question</label><input type="file" id="audioQuestion" accept="audio/*"><span class="upload-hint">Saaras v4 · short audio clip (up to 30 seconds)</span></div>
+    </div></section>
+
+    <section class="section-heading compact-heading" id="quiz"><div><div class="eyebrow">CHECK WHAT YOU'VE LEARNED</div><h2>A tiny quiz, a big recall.</h2><p class="section-subtitle">Create a multiple-choice practice round from your chapter.</p></div></section>
+    <section class="panel quiz-panel"><div class="quiz-intro"><div class="quiz-graphic">A<span>?</span></div><div><h3>Ready for a reading check?</h3><p>BookBuddy creates questions from the chapter you provided.</p><div class="quiz-controls"><label class="language-select">LEVEL <select id="difficulty"><option>Easy</option><option>Medium</option><option>Hard</option></select></label><button class="button button-primary" id="quizButton">Make my quiz ✦</button></div></div></div>
+      <div class="quiz-result hidden" id="quizResult"><div class="quiz-result-head"><span class="result-tag">YOUR PRACTICE ROUND</span><span id="quizCount"></span></div><div id="quizQuestions"></div><div class="quiz-actions"><button class="button button-dark" id="checkQuiz">Check my answers</button><button class="text-button" id="newQuiz">Make another quiz ↻</button></div><div class="quiz-score" id="quizScore"></div></div><div class="inline-message" id="quizMessage"></div>
+    </section>
+
+    <section class="section-heading compact-heading" id="voice"><div><div class="eyebrow">READ, SPEAK AND LISTEN</div><h2>Voice & language tools.</h2><p class="section-subtitle">Use Sarvam translation, speech recognition and natural voice output.</p></div></section>
+    <section class="voice-grid">
+      <article class="panel"><div class="panel-heading"><div class="panel-icon lavender-icon">文</div><div><h3>Translate a passage</h3><p>Mayura supports English and Indic language pairs.</p></div></div>
+        <label class="field-label" for="translateText">TEXT TO TRANSLATE</label><textarea id="translateText" class="chapter-input short-text" placeholder="Paste up to 950 characters…"></textarea>
+        <div class="translate-pickers"><select id="translateSource" class="select-input"><option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="pa-IN">Punjabi</option></select><span>→</span><select id="translateTarget" class="select-input"><option value="hi-IN">Hindi</option><option value="pa-IN">Punjabi</option><option value="en-IN">English</option></select></div>
+        <button class="button button-primary" id="translateButton">Translate with Mayura</button><div id="translateResult" class="translation-result hidden"></div><div class="inline-message" id="translateMessage"></div><p class="language-caveat">Mandarin is not supported by Mayura. Use the experimental 105B output selector for Mandarin text.</p>
+      </article>
+      <article class="panel"><div class="panel-heading"><div class="panel-icon peach-icon">♫</div><div><h3>Voice reading assistant</h3><p>Bulbul reads aloud; Saaras transcribes a voice question.</p></div></div>
+        <div class="voice-feature"><strong>Bulbul v4 Flash</strong><p>Listen to a generated summary in English, Hindi or Punjabi using the “Listen with Bulbul” button.</p></div>
+        <div class="voice-feature"><strong>Saaras v4</strong><p>Upload a short audio question above. The transcript will be added to the Ask BookBuddy question box.</p></div>
+        <div class="voice-feature"><strong>Sarvam Vision</strong><p>Use the scanned PDF OCR control in the reading desk to extract text from supported printed documents.</p></div>
+      </article>
+    </section>
+
+    <section class="section-heading compact-heading" id="progress"><div><div class="eyebrow">SMALL STEPS ADD UP</div><h2>Your reading rhythm.</h2><p class="section-subtitle">Your activity is saved in this browser on this device.</p></div></section>
+    <section class="panel progress-panel"><div class="progress-copy"><div class="panel-icon mint-icon">✿</div><div><h3>Make time for a few pages.</h3><p>Log a reading session when you finish. Your daily goal is 20 minutes.</p></div></div><div class="progress-actions"><button class="button button-soft" id="logSession">＋ Log 10 minutes</button><button class="button button-outline" id="finishBook">✓ Finish a book</button></div><div class="progress-disclaimer">Reading statistics are stored locally in this browser. Saved-book favourites are also stored on this device.</div></section>
+
+    <footer class="footer"><a class="brand footer-brand" href="#top"><span class="brand-mark">b<span>✦</span></span><span><strong>bookbuddy</strong><small>read · wonder · grow</small></span></a><span>Built with Sarvam AI · PageForge AI</span></footer>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>
