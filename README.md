@@ -12,8 +12,9 @@ BookBuddy searches **Open Library's catalogue** and **Project Gutenberg's ebook 
 
 ## Language support
 
-- **English, Hindi and Punjabi:** used in the AI reading workflow. Sarvam 105B, Mayura (translation), Bulbul (speech) and Saaras (speech recognition) have published support for these languages, within each product's own language list.
-- **Mandarin Chinese:** available as a catalogue filter and an experimental 105B prompt/output option. Mandarin is not in Sarvam's published supported-language lists for 105B, Mayura, Bulbul, Saaras or Sarvam Vision. Do not present Mandarin translation, OCR or voice as production-supported by Sarvam; test any 105B output carefully.
+- **Multilingual translation:** English plus all 22 scheduled Indian languages. Mayura handles Hindi, Punjabi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Tamil, Telugu and English; Sarvam Translate handles the wider 22-language set. Long passages are split into API-safe sections and assembled in the interface.
+- **AI reading output:** Sarvam 105B prompts are available in the same ten Indian languages and English. The translation panel supports English and all 22 scheduled Indian languages: Mayura handles its 10 Indic languages plus English; Sarvam Translate handles the wider 22-language set.
+- **Voice:** Bulbul TTS and Saaras speech transcription remain limited to their published language support in this app (English, Hindi and Punjabi). Other language selections do not imply voice support.
 
 ## Features in this package
 
@@ -22,7 +23,7 @@ BookBuddy searches **Open Library's catalogue** and **Project Gutenberg's ebook 
 3. Sarvam 105B chapter summaries, grounded Q&A and multiple-choice quizzes.
 4. TXT and text-based PDF extraction.
 5. Optional Sarvam Vision Document AI parse for scanned PDFs (up to 20 pages per parse request, using supported English/Indic OCR language codes).
-6. Mayura translation for supported English/Hindi/Punjabi pairs.
+6. Mayura and Sarvam Translate for English and India’s 22 scheduled languages, with automatic long-text chunking (1,000 characters per Mayura request; 2,000 per Sarvam Translate request).
 7. Saaras v4 short voice-clip transcription (REST is for clips up to 30 seconds).
 8. Bulbul v4 Flash text-to-speech for English, Hindi and Punjabi (up to 2,500 characters per REST request).
 9. Reading minutes, completed-book counter and saved-book favourites stored locally in the user's browser.
@@ -85,11 +86,10 @@ Open `http://127.0.0.1:5000` and check `http://127.0.0.1:5000/api/health`.
 4. Generate a chapter summary.
 5. Ask a question about the chapter.
 6. Generate a quiz and check the answers.
-7. Try Mayura translation from English to Hindi or Punjabi (keep it under 950 characters).
+7. Try translation using any supported Indian language. Paste a long passage; BookBuddy automatically splits it into provider-sized sections and shows progress.
 8. Try Listen with Bulbul using English, Hindi or Punjabi (up to 2,400 characters in this app).
 9. Upload a short voice clip (30 seconds or less) for Saaras transcription.
 10. For a scanned printed PDF, choose the PDF under Scanned PDF OCR and use Sarvam Vision. Keep the file to 20 pages or fewer; Sarvam's API credit usage applies.
-11. Test Mandarin as an experimental text-output option only. Do not use Bulbul/Mayura/Saaras/Sarvam Vision Mandarin options; their published language lists do not include Mandarin.
 
 ## 3. GitHub: replace old project files but keep your repo history
 
@@ -138,7 +138,7 @@ The free hosting tier may spin down when idle and may have resource/time limits.
 | Sarvam product | Feature in BookBuddy | Notes |
 |---|---|---|
 | Sarvam 105B | Summary, Q&A, quiz | V2 Chat Completions |
-| Mayura | Text translation | English, Hindi, Punjabi pairs in this app |
+| Mayura / Sarvam Translate | Text translation | English + 22 scheduled Indian languages; long passages split into API-safe sections |
 | Saaras v4 | Voice question transcription | REST clips up to 30 seconds |
 | Bulbul v4 Flash | Read summaries aloud | English, Hindi, Punjabi; 2,500 chars/request |
 | Sarvam Vision / Document AI | Parse scanned PDFs | Printed-document parse flow; English/Indic language codes |
@@ -154,7 +154,6 @@ Book discovery is provided by Open Library and Gutendex, not by Sarvam.
 - **402:** check remaining API credits.
 - **429:** wait and retry later.
 - **Book search empty:** try a wider query; provider catalogues and language coverage vary.
-- **Mandarin limitations:** Mandarin is experimental for 105B prompt output and is not supported in the published Sarvam translation, speech or OCR language lists used here.
 
 ## Official documentation
 
