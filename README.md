@@ -1,232 +1,433 @@
-
-# BookBuddy AI
-
-### Your Global Reading Companion
+# BookBuddy AI — Your Global Reading Companion
 
 **Discover. Understand. Listen. Read More.**
 
-BookBuddy AI is an AI-powered reading companion designed to make reading more accessible, interactive, and engaging. It combines book discovery, conversational AI, multilingual translation, speech technologies, and document intelligence in one platform.
+BookBuddy AI is an AI-powered reading companion that brings book discovery, conversational AI, multilingual translation, speech technologies, document intelligence, and semantic search together in one platform.
 
-Built for the **Read More Books** hackathon track, BookBuddy AI helps readers explore books, understand complex passages, overcome language barriers, and develop consistent reading habits.
+Built for the **Read More Books** hackathon track, BookBuddy AI aims to make reading more accessible, interactive, and engaging. Readers can discover books, understand complex passages, explore content in different languages, interact with an AI assistant, and use voice-based features to experience reading beyond conventional text.
 
 ---
 
-## Project Overview
+## Project Information
 
-| | |
+| Detail | Information |
 |---|---|
-| **Project** | BookBuddy AI |
-| **AI Assistant** | Lexora AI |
-| **Team** | PageForge AI |
-| **Participation** | Solo |
-| **Track** | Read More Books |
-| **Backend** | Python, Flask |
-| **Frontend** | HTML, CSS, JavaScript |
-| **AI Platform** | Sarvam AI |
-| **Database** | SQLite |
-| **Deployment** | Render |
+| Project Name | BookBuddy AI |
+| AI Assistant | Lexora AI |
+| Team Name | PageForge AI |
+| Participation | Solo |
+| Hackathon Track | Read More Books |
+| Backend | Python, Flask |
+| Frontend | HTML, CSS, JavaScript |
+| AI Platform | Sarvam AI |
+| Database | SQLite |
+| Deployment | Render |
 
-## Key Features
+## Live Application
 
-- **AI Reading Assistant:** Ask questions, understand difficult concepts, generate summaries, and create quizzes with Lexora AI.
-- **Book Discovery:** Explore books through Open Library and Gutendex.
-- **Multilingual Translation:** Translate reading content using Sarvam's translation technologies.
-- **Text-to-Speech:** Listen to supported reading content using Sarvam Bulbul.
-- **Voice Assistant:** Interact with a browser-based AI voice agent.
-- **Speech-to-Text:** Convert short audio recordings into text.
-- **Audio and Video Dictation:** Transcribe supported longer recordings through asynchronous jobs.
-- **Document Intelligence:** Extract text from supported documents and scanned PDFs.
-- **Semantic Search:** Retrieve relevant passages using EmbeddingGemma 2.
-- **Document Translation:** Submit and track document translation jobs.
-- **Reading Tracker:** Monitor reading activity and completed books.
+**Website:** https://bookbuddy-ai.onrender.com/login
+
+**GitHub Repository:** https://github.com/shruyuna43-bit/bookbuddy-ai
+
+### How to Access BookBuddy AI
+
+1. Open the live application using the website link above.
+2. Register for an account if you are a new user.
+3. Log in using your account credentials.
+4. Explore the available sections from the application interface.
+5. Select a reading, translation, voice, or document feature and follow its on-screen instructions.
+
+Some features use external AI services and require their corresponding API configurations.
 
 ---
 
-## Lexora AI — Your AI Reading Assistant
+## Platform Overview — Seven Main Areas
 
-Lexora AI is the conversational assistant integrated into BookBuddy AI. Powered by Sarvam 105B, it helps readers interact with their reading material instead of simply consuming static text.
+BookBuddy AI organizes its reading experience into seven main areas.
 
-Its capabilities include:
+### 1. Account Access
 
-- Chapter and passage summarization.
-- Contextual question answering.
+The account section provides registration and login functionality.
+
+- Create an account.
+- Log in to access the application.
+- Maintain user-specific account information.
+- Access the reading experience after authentication.
+
+The application uses Flask-based authentication with SQLite for account data.
+
+### 2. Discover Books
+
+The book discovery section helps readers explore books and find reading material.
+
+- Discover books using external book catalogues.
+- Explore available book information.
+- Find reading resources through supported providers.
+- Access external reading or download links where available.
+
+**Integrated sources:**
+- Open Library
+- Gutendex / Project Gutenberg
+
+Book availability and access options depend on the respective external providers and applicable book rights.
+
+### 3. Reading Desk and AI Study Tools
+
+The Reading Desk provides an interactive space for working with reading material.
+
+Readers can use Lexora AI to understand and explore their content.
+
+**Available capabilities include:**
+- Chapter and passage summaries.
+- Contextual questions and answers.
 - Explanations of difficult concepts.
-- AI-generated reading quizzes.
-- Multilingual reading assistance.
-- Context-based responses supported by relevant passages.
+- Quiz generation for reading comprehension.
+- Assistance with longer reading material.
+- Relevant passage retrieval for context-based responses.
 
-The goal is to make reading a more interactive learning experience.
+The goal is to help readers understand what they read rather than simply display book content.
 
-## Multilingual Translation
+### 4. Translation Portal
 
-BookBuddy AI integrates Sarvam's language technologies to make reading content accessible across Indian languages.
+The Translation Portal makes reading content accessible across configured languages.
 
-The application is configured for English and 22 Indian languages:
+- Translate text and longer passages.
+- Select source and target languages.
+- Process longer text in manageable sections.
+- Use the configured Sarvam translation services.
 
-English, Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu, Assamese, Bodo, Dogri, Kashmiri, Konkani, Maithili, Manipuri (Meiteilon), Nepali, Sanskrit, Santali, Sindhi, and Urdu.
+The application is configured for English and 22 Indian languages.
 
-**Translation technologies:**
+### 5. Voice and Language Portal
 
-- **Mayura:** Translation for configured supported language pairs.
-- **Sarvam Translate:** Broader multilingual translation coverage.
-- **Text Chunking:** Longer passages are divided into smaller sections for processing.
+This area brings together speech and voice capabilities.
 
-Language availability varies by service and selected language pair. Translation support does not automatically imply speech or voice support for every language.
+It includes:
+- Text-to-speech using Bulbul v4 Flash.
+- Short audio transcription using Saaras v4.
+- Longer audio and video dictation using Sarvam Dictate.
+- Browser-based conversational voice interaction using Sarvam Voice Agents.
 
-## Speech and Voice Technologies
+Each service has its own supported languages, input limits, and processing requirements.
 
-BookBuddy AI provides separate speech workflows for listening, transcription, dictation, and voice interaction.
+### 6. Document Intelligence Portal
 
-### 1. Text-to-Speech — Bulbul v4 Flash
+The document section supports working with document-based reading material.
 
-Sarvam Bulbul v4 Flash converts supported text into natural-sounding speech.
+- Extract text from supported PDF documents.
+- Process scanned documents using Sarvam Vision.
+- Make extracted content available for reading workflows.
+- Submit and track document translation jobs.
 
-The application currently enables speech output in 11 languages:
+The configured document parsing workflow supports PDFs of up to 20 pages per request.
 
-English, Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, and Telugu.
+### 7. Reading Tracker
 
-Assamese and Urdu are not enabled in the current Bulbul configuration.
+The Reading Tracker helps readers monitor their reading activity.
 
-### 2. Short Audio Transcription — Saaras v4
+It supports:
+- Reading progress.
+- Reading time.
+- Favourite books.
+- Completed books.
+- Personal reading activity.
 
-Sarvam Saaras v4 powers the short audio transcription workflow.
-
-- Converts supported audio clips into text.
-- Uses Sarvam's speech-to-text API.
-- Configured for clips up to 30 seconds.
-
-### 3. Long Audio and Video Dictation — Sarvam Dictate Jobs
-
-The application also supports asynchronous dictation for longer recordings.
-
-- Audio and supported video uploads.
-- Audio extraction using FFmpeg where required.
-- Asynchronous transcription jobs.
-- Job-status checking and result retrieval.
-- Configured for recordings up to 60 minutes per job.
-
-Supported formats include MP3, WAV, M4A, MP4, MOV, and WebM, subject to processing requirements. The upload gateway has an approximately 100 MB limit.
-
-### 4. Browser Voice Assistant — Sarvam Voice Agents
-
-BookBuddy AI integrates the Sarvam Voice Agents JavaScript SDK for browser-based voice conversations.
-
-The integration uses a same-origin Flask proxy to communicate with the voice service while keeping the API credential on the server.
-
-The experience supports starting a conversation, microphone interaction, muting, and ending a session.
-
-A configured Sarvam voice agent and valid credentials are required.
+Tracker information is maintained using browser-side storage in the current implementation.
 
 ---
 
-## Document Intelligence
+## AI Reading Assistant — Lexora AI
 
-### Sarvam Vision — Document AI
+**Powered by Sarvam 105B**
+
+Lexora AI is the conversational reading assistant integrated into BookBuddy AI.
+
+Instead of treating reading as a passive activity, Lexora AI allows readers to interact with their reading material and explore its meaning.
+
+### Capabilities
+
+- Generate summaries of chapters and passages.
+- Answer questions about reading content.
+- Explain difficult concepts and unfamiliar information.
+- Generate quizzes to reinforce understanding.
+- Support configured multilingual reading interactions.
+- Use relevant passage context when responding to questions about longer content.
+
+### How It Works
+
+1. The reader provides or opens reading material.
+2. Relevant content is prepared for the AI workflow.
+3. The reader asks a question or selects a study tool.
+4. Relevant context can be retrieved for longer content.
+5. Sarvam 105B generates the response.
+
+Lexora AI is designed to support comprehension, exploration, and more interactive reading.
+
+---
+
+## Sarvam AI Integrations
+
+BookBuddy AI integrates multiple Sarvam models and services. Each integration serves a different purpose in the reading experience.
+
+### 1. Sarvam 105B — Conversational AI
+
+Used to power Lexora AI.
+
+**Application use:**
+- Reading assistance.
+- Contextual question answering.
+- Summaries and explanations.
+- Quiz generation.
+
+The application uses Sarvam's chat completions API with the configured `sarvam-105b` model.
+
+### 2. Mayura — Translation
+
+Mayura is used for supported language pairs within the application's configured Mayura language coverage.
+
+**Application use:**
+- Translate reading passages.
+- Process supported language combinations.
+- Handle text in smaller sections when required by input limits.
+
+The configured Mayura language set includes English and 10 Indian languages.
+
+### 3. Sarvam Translate — Multilingual Translation
+
+Sarvam Translate provides broader translation coverage across the application's configured language list.
+
+**Application use:**
+- Translate reading material.
+- Support language pairs outside the configured Mayura set.
+- Process longer passages through text chunking.
+
+The application selects the translation service according to the configured language coverage.
+
+### Configured Translation Languages
+
+The application supports a configuration of English and 22 Indian languages.
+
+| No. | Language | Code |
+|---:|---|---|
+| 1 | English | `en-IN` |
+| 2 | Hindi | `hi-IN` |
+| 3 | Bengali | `bn-IN` |
+| 4 | Gujarati | `gu-IN` |
+| 5 | Kannada | `kn-IN` |
+| 6 | Malayalam | `ml-IN` |
+| 7 | Marathi | `mr-IN` |
+| 8 | Odia | `od-IN` |
+| 9 | Punjabi | `pa-IN` |
+| 10 | Tamil | `ta-IN` |
+| 11 | Telugu | `te-IN` |
+| 12 | Assamese | `as-IN` |
+| 13 | Bodo | `brx-IN` |
+| 14 | Dogri | `doi-IN` |
+| 15 | Kashmiri | `ks-IN` |
+| 16 | Konkani | `kok-IN` |
+| 17 | Maithili | `mai-IN` |
+| 18 | Manipuri (Meiteilon) | `mni-IN` |
+| 19 | Nepali | `ne-IN` |
+| 20 | Sanskrit | `sa-IN` |
+| 21 | Santali | `sat-IN` |
+| 22 | Sindhi | `sd-IN` |
+| 23 | Urdu | `ur-IN` |
+
+**Language coverage note:** The 23-language translation configuration does not mean that every Sarvam product supports all 23 languages. Translation, speech generation, transcription, and conversational AI have separate language coverage.
+
+### 4. Bulbul v4 Flash — Text-to-Speech
+
+BookBuddy AI integrates Sarvam Bulbul v4 Flash to convert supported text into speech.
+
+**Application use:**
+- Generate spoken output from text.
+- Listen to supported reading content.
+- Add an audio-based reading experience.
+
+**Enabled speech languages:**
+
+1. English
+2. Hindi
+3. Bengali
+4. Gujarati
+5. Kannada
+6. Malayalam
+7. Marathi
+8. Odia
+9. Punjabi
+10. Tamil
+11. Telugu
+
+Assamese and Urdu are not enabled in the current Bulbul TTS configuration.
+
+The application uses the `bulbul:v4-flash` model. The configured API text limit is 2,500 characters per request.
+
+### 5. Saaras v4 — Short Audio Transcription
+
+Saaras v4 provides the short-clip speech-to-text workflow.
+
+**Application use:**
+- Convert supported short audio recordings into text.
+- Process speech through Sarvam's speech-to-text API.
+- Make transcribed content available as text.
+
+The configured short-clip workflow supports recordings up to 30 seconds.
+
+### 6. Sarvam Dictate Jobs — Long-form Audio and Video Transcription
+
+BookBuddy AI includes a separate asynchronous dictation workflow using Sarvam Dictate Jobs.
+
+Unlike the short-clip Saaras workflow, Dictate is designed for longer recordings.
+
+**Application use:**
+- Upload supported audio recordings.
+- Upload supported video files containing audio.
+- Extract or convert audio using FFmpeg where required.
+- Submit asynchronous transcription jobs.
+- Check job-processing status.
+- Retrieve completed transcription results.
+
+**Configured processing limits:**
+- Maximum recording duration: 60 minutes per job.
+- Upload gateway limit: approximately 100 MB.
+- Supported formats include MP3, WAV, M4A, MP4, MOV, and WebM, subject to processing requirements.
+
+The Dictate workflow also includes Assamese and Urdu language detection/support configuration.
+
+### 7. Sarvam Voice Agents — Browser-based Voice Interaction
+
+BookBuddy AI integrates the Sarvam Voice Agents JavaScript SDK for conversational voice interaction in the browser.
+
+**Application use:**
+- Start a voice conversation.
+- Interact through microphone input.
+- Manage microphone access during a session.
+- Mute and end a conversation.
+
+The integration uses a same-origin Flask proxy to communicate with the voice service. Voice-agent credentials are configured server-side rather than exposed in browser code.
+
+A configured voice agent and valid credentials are required for this feature.
+
+### 8. Sarvam Vision — Document Intelligence
 
 Sarvam Vision is integrated for document parsing and text extraction.
 
-It supports workflows involving:
+**Application use:**
+- Process supported PDF documents.
+- Extract text from document layouts.
+- Handle scanned PDFs through document processing.
+- Make extracted content available for reading workflows.
 
-- Text-based PDFs.
-- Scanned PDF documents.
-- Document layout and text extraction.
-- Making extracted content available to reading workflows.
+The current application configuration supports documents of up to 20 pages per request. Extraction quality depends on document quality, layout, and service constraints.
 
-The current application configuration supports up to 20 pages per request.
+### 9. EmbeddingGemma 2 — Semantic Passage Retrieval
 
-### Document Translation
+BookBuddy AI uses EmbeddingGemma 2 to support semantic retrieval for longer reading material.
 
-BookBuddy AI includes an asynchronous document translation workflow.
+Unlike basic keyword matching, semantic retrieval helps identify passages that are conceptually related to a reader's question.
 
-Users can submit translation jobs, check their processing status, and export completed translations where supported.
+**Retrieval workflow:**
 
----
-
-## Semantic Search — EmbeddingGemma 2
-
-BookBuddy AI uses EmbeddingGemma 2 to retrieve relevant passages from longer reading material.
-
-Instead of depending only on exact keyword matches, semantic retrieval compares the meaning of a question with the meaning of available passages.
-
-**How it works:**
-
-1. Reading content is divided into passages.
+1. Reading material is divided into passages.
 2. Embeddings are generated for relevant passages.
-3. The reader submits a question.
-4. Semantic similarity identifies relevant passages.
+3. A reader submits a question.
+4. Semantic similarity is used to identify relevant passages.
 5. Retrieved context can support the AI assistant's response.
 
 Embeddings are generated on demand in the current implementation rather than stored in a persistent vector database.
 
+### 10. Sarvam Document Translation
+
+The application includes an asynchronous document translation workflow.
+
+**Application use:**
+- Create a document translation job.
+- Check the processing status.
+- Export the completed translated document when available.
+
+Supported formats and processing capabilities depend on the underlying service.
+
+### 11. Sarvam Dubbing
+
+BookBuddy AI also includes an asynchronous dubbing workflow through Sarvam's dubbing integration.
+
+**Application use:**
+- Submit a dubbing job.
+- Track the processing status.
+- Retrieve the result when the job is completed.
+
+Dubbing is a separate capability from ordinary text translation and speech generation. Supported media and language options depend on the service configuration and provider limits.
+
 ---
 
-## Book Discovery and Reading Tracker
+## Sarvam Integration Summary
 
-### Book Discovery
+| Product / Model | Purpose |
+|---|---|
+| Sarvam 105B | Conversational AI and reading assistance |
+| Mayura | Translation for configured language pairs |
+| Sarvam Translate | Broader multilingual text translation |
+| Bulbul v4 Flash | Text-to-speech generation |
+| Saaras v4 | Short audio transcription |
+| Sarvam Dictate Jobs | Longer audio and video transcription |
+| Sarvam Voice Agents | Browser-based voice conversations |
+| Sarvam Vision | Document parsing and text extraction |
+| EmbeddingGemma 2 | Semantic passage retrieval |
+| Document Translation | Asynchronous document translation |
+| Sarvam Dubbing | Asynchronous dubbing workflow |
 
-BookBuddy AI connects to:
-
-- [Open Library](https://openlibrary.org/)
-- [Gutendex](https://gutendex.com/)
-
-These sources help readers discover available books and explore reading material. Book access depends on the availability and rights associated with each title.
-
-### Reading Tracker
-
-The reading tracker encourages consistent reading through:
-
-- Reading activity tracking.
-- Reading-time information.
-- Completed-book tracking.
-- Favourite-book information.
-
-The current tracker uses browser-side storage for its local tracking data.
+These integrations provide separate capabilities and do not share identical language coverage, input limits, or access requirements.
 
 ---
 
 ## Technology Stack
 
-| Category | Technologies |
+| Layer | Technologies |
 |---|---|
 | Frontend | HTML, CSS, JavaScript |
 | Backend | Python, Flask |
 | Database | SQLite |
-| AI Model | Sarvam 105B |
+| Conversational AI | Sarvam 105B |
 | Translation | Mayura, Sarvam Translate |
-| Text-to-Speech | Bulbul v4 Flash |
+| Speech Generation | Bulbul v4 Flash |
 | Speech Recognition | Saaras v4 |
 | Long-form Dictation | Sarvam Dictate Jobs |
-| Document AI | Sarvam Vision |
+| Document Processing | Sarvam Vision |
 | Embeddings | EmbeddingGemma 2 |
 | Voice Interaction | Sarvam Voice Agents SDK |
 | Book Discovery | Open Library, Gutendex |
+| Audio/Video Processing | FFmpeg |
 | Deployment | Render |
 
 ## Application Architecture
 
 ```text
-                 BOOKBUDDY AI
-                      |
-                Web Interface
-                      |
-              HTML / CSS / JS
-                      |
-                Flask Backend
-                      |
-       +--------------+--------------+
-       |              |              |
-   Book APIs      Sarvam APIs     SQLite
-       |              |
-   Open Library    Sarvam 105B
-   Gutendex        Mayura
-                   Translate
-                   Bulbul
-                   Saaras
-                   Dictate
-                   Vision
-                   Embeddings
-                   Voice Agents
-                   Document Translation
+                       BOOKBUDDY AI
+                            |
+                      Web Interface
+                            |
+                    HTML / CSS / JS
+                            |
+                      Flask Backend
+                            |
+          +-----------------+-----------------+
+          |                 |                 |
+      Book APIs        Sarvam Services      SQLite
+          |                 |
+     Open Library        Sarvam 105B
+     Gutendex            Mayura
+                         Sarvam Translate
+                         Bulbul v4 Flash
+                         Saaras v4
+                         Dictate Jobs
+                         Voice Agents
+                         Sarvam Vision
+                         EmbeddingGemma 2
+                         Document Translation
+                         Dubbing
+                            |
+                   Reading and Language
+                        Workflows
 ```
 
 ## Project Structure
@@ -250,57 +451,64 @@ bookbuddy-ai/
 |-- README.md
 ```
 
-This is a high-level representation; the exact folder contents may evolve with the repository.
+This is a high-level representation of the project structure.
 
 ---
 
-## Installation and Setup
+## Installation and Local Setup
 
 ### Prerequisites
 
-- Python 3.10 or later
-- Git
-- Sarvam API credentials for the features being used
-- FFmpeg for supported audio/video processing
+- Python 3.10 or later.
+- Git.
+- Sarvam API credentials for the services being used.
+- FFmpeg for supported audio and video processing workflows.
 
-### Step 1 — Clone the Repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/shruyuna43-bit/bookbuddy-ai.git
 cd bookbuddy-ai
 ```
 
-### Step 2 — Create a Virtual Environment
+### 2. Create a Virtual Environment
 
-**Windows:**
+**Windows PowerShell**
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
-**macOS / Linux:**
+**macOS / Linux**
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### Step 3 — Install Dependencies
+### 3. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### Step 4 — Configure Environment Variables
+### 4. Configure Environment Variables
 
 Create a local `.env` file using `.env.example` as a reference.
 
-Configure the required credentials for the services you intend to use. Refer to the actual variable names in `.env.example`.
+Configure the required API credentials and application settings using the exact variable names defined in the repository.
 
-Never commit real API keys or private credentials to GitHub.
+Configuration categories include:
 
-### Step 5 — Run the Application
+- Sarvam API credentials.
+- Voice-agent API credentials.
+- Voice-agent configuration.
+- Flask application secret.
+
+Never publish real API keys, passwords, or private configuration values.
+
+### 5. Run the Application
 
 ```bash
 python app.py
@@ -310,9 +518,22 @@ Open the local Flask address in your browser.
 
 ---
 
+## API Configuration and Access Requirements
+
+BookBuddy AI uses multiple Sarvam services. Each service has its own API endpoint, supported model, usage limits, and access requirements.
+
+- A valid Sarvam API key is required for applicable API integrations.
+- Voice Agents use a separate server-side voice-agent credential and configured agent.
+- Required services must be enabled and accessible for their associated features.
+- API quotas, credits, rate limits, and pricing depend on the applicable Sarvam account and service.
+- Document, dictation, and dubbing workflows may be asynchronous and require status polling.
+- A successful application deployment does not automatically guarantee that every external API service is available.
+
+Credentials are stored through environment variables and should never be committed to GitHub.
+
 ## Deployment
 
-BookBuddy AI is deployed on Render.
+BookBuddy AI is deployed using Render.
 
 Typical deployment configuration:
 
@@ -322,65 +543,84 @@ Typical deployment configuration:
 | Build Command | `pip install -r requirements.txt` |
 | Start Command | `gunicorn app:app` |
 
-Required environment variables should be configured securely in the Render dashboard.
+Configure the required environment variables through the Render dashboard.
 
-For reliable production operation, consider persistent database storage, upload validation, rate limiting, and monitoring of external API usage.
+### Deployment Considerations
+
+- Verify required environment variables.
+- Confirm that the voice agent is configured.
+- Ensure FFmpeg is available for workflows that require it.
+- Check upload limits and external API availability.
+- Use persistent storage if SQLite account data must survive instance replacement or redeployment.
+- Monitor external API usage and service limits.
+
+**Live deployment:** https://bookbuddy-ai.onrender.com/login
+
+---
 
 ## Security and Responsible Usage
 
-- API credentials are configured through environment variables.
-- Sensitive credentials should never be committed to the repository.
-- Uploaded files should be validated before processing.
-- User data and uploaded documents should be handled responsibly.
-- External APIs remain subject to their own availability, quotas, and usage policies.
-- Production deployments should include suitable security and abuse-prevention measures.
+- Keep API keys and credentials server-side.
+- Never commit `.env` files or private keys.
+- Validate uploaded files and user input.
+- Handle documents and recordings responsibly.
+- Follow the usage policies and limits of external providers.
+- Use appropriate rate limiting and abuse protection for production deployment.
 
-## Testing Checklist
+The current application uses SQLite for account data. Production use should include reliable persistent storage and appropriate database protection.
 
-Before a demonstration or final submission, verify:
+## Testing and Verification
 
-- [ ] Registration and login.
-- [ ] Book discovery.
-- [ ] Lexora AI responses.
-- [ ] Summaries and quizzes.
-- [ ] Translation for configured language pairs.
-- [ ] Bulbul speech output.
-- [ ] Saaras short audio transcription.
-- [ ] Dictate Jobs submission and retrieval.
-- [ ] Document parsing.
-- [ ] Semantic passage retrieval.
-- [ ] Document translation.
-- [ ] Browser voice interaction.
-- [ ] Reading tracker updates.
-- [ ] Deployment configuration.
+The application workflows and integrated features have been tested as part of the final project preparation.
+
+The tested areas include:
+
+- Account registration and login.
+- Book discovery.
+- Lexora AI reading assistance.
+- Summaries, explanations, and quizzes.
+- Configured translation workflows.
+- Bulbul text-to-speech.
+- Saaras short audio transcription.
+- Dictate audio/video job processing.
+- Browser-based voice interaction.
+- Sarvam Vision document parsing.
+- Semantic passage retrieval.
+- Document translation workflow.
+- Dubbing workflow.
+- Reading tracker functionality.
+- Live Render deployment.
+
+External service availability and API usage remain subject to provider conditions.
 
 ## Current Limitations
 
-- Language coverage differs between translation, AI, and speech services.
+- Translation, AI, transcription, and speech generation have different language coverage.
 - Bulbul speech output is enabled for 11 configured languages.
 - Voice interaction requires a configured Sarvam voice agent.
-- Audio/video processing depends on supported formats, FFmpeg, file limits, and service availability.
-- Document extraction quality depends on document quality and layout.
+- Dictation and dubbing depend on supported media formats and provider limits.
+- Document extraction quality depends on document layout and scan quality.
 - Semantic embeddings are generated on demand in the current implementation.
 - Reading tracker data is browser-specific.
 - SQLite persistence depends on the hosting environment.
+- External API availability and usage limits are controlled by the respective providers.
 
 ## Future Scope
 
 Potential improvements include:
 
-- Persistent semantic indexing.
+- Persistent semantic indexing for larger reading collections.
 - More personalized book recommendations.
-- Advanced reading analytics.
+- Advanced reading analytics and progress visualization.
 - Expanded accessibility features.
-- Richer multilingual voice experiences.
-- Improved audiobook and document workflows.
+- Improved multilingual voice experiences.
+- Enhanced audiobook and document workflows.
 - Production-grade database infrastructure.
-- Enhanced upload validation and API monitoring.
+- Stronger upload validation and API monitoring.
 
 ## Acknowledgements
 
-- [Sarvam AI](https://www.sarvam.ai/) — AI, translation, speech, document, embedding, and voice technologies.
+- [Sarvam AI](https://www.sarvam.ai/) — Language models, translation, speech, document intelligence, embeddings, and voice technologies.
 - [Open Library](https://openlibrary.org/) — Book discovery.
 - [Gutendex](https://gutendex.com/) — Public-domain book discovery.
 - [Render](https://render.com/) — Application deployment.
@@ -389,15 +629,17 @@ Potential improvements include:
 
 ## Project Links
 
-**GitHub Repository:**  
+**GitHub Repository**
+
 https://github.com/shruyuna43-bit/bookbuddy-ai
 
-**Live Application:**  
+**Live Application**
+
 https://bookbuddy-ai.onrender.com/login
 
 ---
 
 <p align="center">
   <strong>BookBuddy AI</strong><br>
-  Making reading more accessible, interactive, and engaging.
+  Discover. Understand. Listen. Read More.
 </p>
