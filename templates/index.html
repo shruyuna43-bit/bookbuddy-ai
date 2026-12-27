@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -31,7 +31,7 @@
   <main class="main-content" id="top">
     <header class="topbar">
       <div class="crumb">YOUR READING WORLD <span>/</span> BOOKBUDDY AI</div>
-      <div class="topbar-right"><span class="api-pill" id="apiStatus"><i></i> Checking Sarvam…</span><div class="avatar">B</div></div>
+      <div class="topbar-right"><span class="api-pill" id="apiStatus"><i></i> Checking Sarvam…</span><span class="signed-in">{{ user_email }}</span><form method="post" action="{{ url_for('logout') }}"><button class="button button-outline logout-button" type="submit">Sign out</button></form><div class="avatar">B</div></div>
     </header>
 
     <section class="hero global-hero">
@@ -64,22 +64,7 @@
     <section class="panel library-panel">
       <div class="library-search-row">
         <input id="bookSearch" class="text-input" placeholder="Search by book title, author or topic…" maxlength="140">
-        <select id="bookLanguage" class="select-input" aria-label="Book language">
-<option value="all">All languages</option>
-<option value="English">English</option>
-<option value="Hindi">Hindi</option>
-<option value="Punjabi">Punjabi</option>
-<option value="Bengali">Bengali</option>
-<option value="Gujarati">Gujarati</option>
-<option value="Kannada">Kannada</option>
-<option value="Malayalam">Malayalam</option>
-<option value="Marathi">Marathi</option>
-<option value="Odia">Odia</option>
-<option value="Tamil">Tamil</option>
-<option value="Telugu">Telugu</option>
-<option value="Assamese">Assamese</option>
-<option value="Urdu">Urdu</option>
-</select>
+        <select id="bookLanguage" class="select-input" aria-label="Book language"><option value="all">All languages</option><option value="English">English</option><option value="Hindi">Hindi</option><option value="Punjabi">Punjabi</option><option value="Bengali">Bengali</option><option value="Gujarati">Gujarati</option><option value="Kannada">Kannada</option><option value="Malayalam">Malayalam</option><option value="Marathi">Marathi</option><option value="Odia">Odia</option><option value="Tamil">Tamil</option><option value="Telugu">Telugu</option></select>
         <label class="free-toggle"><input type="checkbox" id="freeOnly"> Free / borrowable</label>
         <button class="button button-primary" id="searchBooks">Search books</button>
       </div>
@@ -98,10 +83,10 @@
         <label class="field-label" for="chapterTitle">BOOK OR CHAPTER TITLE</label>
         <input id="chapterTitle" class="text-input" maxlength="140" placeholder="e.g. The Joy of Reading">
         <div class="field-row"><label class="field-label" for="chapterText">CHAPTER TEXT</label><span class="char-count" id="charCount">0 characters</span></div>
-        <textarea id="chapterText" class="chapter-input" placeholder="Paste a chapter or passage here…"></textarea>
+        <textarea id="chapterText" class="chapter-input" maxlength="24000" placeholder="Paste a chapter or passage here…"></textarea>
         <div class="upload-row"><label class="upload-button" for="chapterFile">＋ Upload TXT / PDF</label><input type="file" id="chapterFile" accept=".txt,.pdf,text/plain,application/pdf"><span class="upload-hint" id="uploadHint">Text PDF or TXT · up to 100 MB</span></div>
         <div class="upload-row doc-ai-row"><label class="upload-button" for="scanFile">✧ Scanned PDF OCR</label><input type="file" id="scanFile" accept=".pdf,application/pdf"><button class="text-button" id="parseScanned">Use Sarvam Vision</button><span class="upload-hint">Up to 20 pages; Indic/English OCR</span></div>
-        <div class="action-row"><label class="language-select">AI OUTPUT <select id="language"><option>English</option><option>Hindi</option><option>Punjabi</option><option>Bengali</option><option>Gujarati</option><option>Kannada</option><option>Malayalam</option><option>Marathi</option><option>Odia</option><option>Tamil</option><option>Telugu</option></select></label><button class="button button-primary" id="summarizeButton">Create my summary <span>✦</span></button></div>
+        <div class="action-row"><label class="language-select">AI OUTPUT <select id="language"><option>English</option><option>Hindi</option><option>Punjabi</option><option>Bengali</option><option>Gujarati</option><option>Kannada</option><option>Malayalam</option><option>Marathi</option><option>Odia</option><option>Tamil</option><option>Telugu</option><option>Assamese</option><option>Urdu</option></select></label><button class="button button-primary" id="summarizeButton">Create my summary <span>✦</span></button></div>
         <div class="inline-message" id="chapterMessage" role="status"></div>
         
       </article>
@@ -137,41 +122,56 @@
     <section class="voice-grid">
       <article class="panel"><div class="panel-heading"><div class="panel-icon lavender-icon">文</div><div><h3>Translate a passage</h3><p>Translate between English and India’s scheduled languages.</p></div></div>
         <label class="field-label" for="translateText">TEXT TO TRANSLATE</label><textarea id="translateText" class="chapter-input short-text" placeholder="Paste your text or a long passage here…"></textarea><div class="translation-meta"><span id="translateCharCount">0 characters</span><span>Long passages are automatically split into provider-sized sections.</span></div>
-        <div class="translate-pickers"><select id="translateSource" class="select-input" aria-label="Source language">
-<option value="en-IN">English</option>
-<option value="hi-IN">Hindi</option>
-<option value="pa-IN">Punjabi</option>
-<option value="bn-IN">Bengali</option>
-<option value="gu-IN">Gujarati</option>
-<option value="kn-IN">Kannada</option>
-<option value="ml-IN">Malayalam</option>
-<option value="mr-IN">Marathi</option>
-<option value="od-IN">Odia</option>
-<option value="ta-IN">Tamil</option>
-<option value="te-IN">Telugu</option>
-<option value="as-IN">Assamese</option>
-<option value="ur-IN">Urdu</option>
-</select><span>→</span><select id="translateTarget" class="select-input" aria-label="Target language">
-<option value="hi-IN">Hindi</option>
-<option value="en-IN">English</option>
-<option value="pa-IN">Punjabi</option>
-<option value="bn-IN">Bengali</option>
-<option value="gu-IN">Gujarati</option>
-<option value="kn-IN">Kannada</option>
-<option value="ml-IN">Malayalam</option>
-<option value="mr-IN">Marathi</option>
-<option value="od-IN">Odia</option>
-<option value="ta-IN">Tamil</option>
-<option value="te-IN">Telugu</option>
-<option value="as-IN">Assamese</option>
-<option value="ur-IN">Urdu</option>
-</select></div>
+        <div class="translate-pickers"><select id="translateSource" class="select-input" aria-label="Source language"><option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="pa-IN">Punjabi</option><option value="bn-IN">Bengali</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="od-IN">Odia</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="as-IN">Assamese</option><option value="brx-IN">Bodo</option><option value="doi-IN">Dogri</option><option value="ks-IN">Kashmiri</option><option value="kok-IN">Konkani</option><option value="mai-IN">Maithili</option><option value="mni-IN">Manipuri (Meiteilon)</option><option value="ne-IN">Nepali</option><option value="sa-IN">Sanskrit</option><option value="sat-IN">Santali</option><option value="sd-IN">Sindhi</option><option value="ur-IN">Urdu</option></select><span>→</span><select id="translateTarget" class="select-input" aria-label="Target language"><option value="hi-IN">Hindi</option><option value="pa-IN">Punjabi</option><option value="bn-IN">Bengali</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="od-IN">Odia</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="as-IN">Assamese</option><option value="brx-IN">Bodo</option><option value="doi-IN">Dogri</option><option value="ks-IN">Kashmiri</option><option value="kok-IN">Konkani</option><option value="mai-IN">Maithili</option><option value="mni-IN">Manipuri (Meiteilon)</option><option value="ne-IN">Nepali</option><option value="sa-IN">Sanskrit</option><option value="sat-IN">Santali</option><option value="sd-IN">Sindhi</option><option value="ur-IN">Urdu</option><option value="en-IN">English</option></select></div>
         <button class="button button-primary" id="translateButton">Translate with Mayura</button><div id="translateResult" class="translation-result hidden"></div><div class="inline-message" id="translateMessage"></div><p class="language-caveat">BookBuddy uses Mayura for its 10 Indian languages + English, and Sarvam Translate for the wider Indian-language set. Long passages are split automatically (1,000 characters per Mayura request; 2,000 per Sarvam Translate request). No fixed character cap is imposed by the editor. Very large jobs may take time and remain subject to browser, hosting, and provider limits.</p>
       </article>
       <article class="panel"><div class="panel-heading"><div class="panel-icon peach-icon">♫</div><div><h3>Voice reading assistant</h3><p>Bulbul reads aloud; Saaras transcribes a voice question.</p></div></div>
-        <div class="voice-feature"><strong>Bulbul v4 Flash</strong><p>Listen to a generated summary in English, Hindi or Punjabi using the “Listen with Bulbul” button.</p></div>
-        <div class="voice-feature"><strong>Saaras v4</strong><p>Upload a short audio question above. The transcript will be added to the Ask BookBuddy question box.</p></div>
+        <div class="voice-feature"><strong>Bulbul v4 Flash</strong><p>Listen to generated summaries in all 11 Bulbul languages: English, Hindi, Punjabi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Tamil and Telugu. Assamese and Urdu remain available for Dictate and translation, not Bulbul TTS.</p></div>
+        <div class="voice-feature"><strong>Saaras v4</strong><p>Upload a short audio question above for a raw transcript.</p></div>
+        <div class="voice-feature"><strong>Sarvam Dictate</strong><p>Turn audio and video recordings up to 60 minutes into clean, polished text in 23 supported languages, including Assamese and Urdu.</p>
+          <label class="field-label" for="dictateLanguage">VOICE NOTE LANGUAGE</label>
+          <select id="dictateLanguage" class="select-input"><option value="">Auto-detect common languages</option><option value="as-IN">Assamese</option><option value="ur-IN">Urdu</option><option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="pa-IN">Punjabi</option><option value="bn-IN">Bengali</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="or-IN">Odia</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="brx-IN">Bodo</option><option value="doi-IN">Dogri</option><option value="ks-IN">Kashmiri</option><option value="kok-IN">Konkani</option><option value="mai-IN">Maithili</option><option value="mni-IN">Manipuri (Meiteilon)</option><option value="ne-IN">Nepali</option><option value="sa-IN">Sanskrit</option><option value="sat-IN">Santali</option><option value="sd-IN">Sindhi</option></select><p class="language-caveat">Auto-detection covers 11 common languages. Select the spoken language manually for Assamese, Urdu and the other extended-language options.</p>
+          <label class="field-label" for="dictateTranslateTarget">TRANSLATE TRANSCRIPT (OPTIONAL)</label>
+          <select id="dictateTranslateTarget" class="select-input"><option value="">Keep original language (no translation)</option><option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="pa-IN">Punjabi</option><option value="bn-IN">Bengali</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="od-IN">Odia</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="as-IN">Assamese</option><option value="brx-IN">Bodo</option><option value="doi-IN">Dogri</option><option value="ks-IN">Kashmiri</option><option value="kok-IN">Konkani</option><option value="mai-IN">Maithili</option><option value="mni-IN">Manipuri (Meiteilon)</option><option value="ne-IN">Nepali</option><option value="sa-IN">Sanskrit</option><option value="sat-IN">Santali</option><option value="sd-IN">Sindhi</option><option value="ur-IN">Urdu</option></select>
+          <div class="dictate-dropzone" id="dictateDropzone"><div class="dictate-drop-icon">♫</div><strong>Drop a voice note or video</strong><span>MP3 · WAV · M4A · MP4 · MOV · WebM</span><small>Up to 60 minutes · source file under 100 MB</small><input type="file" id="dictateAudio" accept="audio/*,video/*" class="file-input"><label class="upload-button" for="dictateAudio">Choose audio or video</label><div id="dictateFileName" class="dictate-file-name">No file selected</div></div>
+          <div id="dictateResult" class="translation-result hidden"></div><div id="dictateTranslationResult" class="translation-result hidden"></div><div id="dictateMessage" class="inline-message"></div>
+          <p class="language-caveat">Dictate transcription is estimated at ₹0.50 per audio minute on Pay as you go. BookBuddy extracts and compresses the audio track before sending it to Sarvam. A 60-minute recording is approximately ₹30 before GST. Optional translation is a separate paid API request. Keep this page open while the job is processing.</p>
+        </div>
         <div class="voice-feature"><strong>Sarvam Vision</strong><p>Use the scanned PDF OCR control in the reading desk to extract text from supported printed documents.</p></div>
+      </article>
+    </section>
+
+    <section class="section-heading compact-heading" id="content-tools"><div><div class="eyebrow">CREATE & LOCALISE</div><h2>Document translation & dubbing.</h2><p class="section-subtitle">Translate complete files or localise audio and video for more readers.</p></div></section>
+    <section class="voice-grid">
+      <article class="panel">
+        <div class="panel-heading"><div class="panel-icon lavender-icon">文</div><div><h3>Document Translation</h3><p>Keep the original file format and layout while translating.</p></div></div>
+        <label class="field-label" for="docTranslateFile">DOCUMENT FILE</label><input id="docTranslateFile" type="file" accept=".pdf,.doc,.docx,.odt,.xls,.xlsx,.ods,.ppt,.pptx,.odp,.html,.xhtml,.mhtml,.md,.markdown,.txt">
+        <label class="field-label" for="docSource">SOURCE LANGUAGE</label><select id="docSource" class="select-input"><option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="pa-IN">Punjabi</option><option value="bn-IN">Bengali</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="od-IN">Odia</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="as-IN">Assamese</option><option value="ur-IN">Urdu</option></select>
+        <label class="field-label" for="docTargets">TARGET LANGUAGES (1–12)</label><select id="docTargets" class="select-input" multiple size="6"><option value="hi-IN">Hindi</option><option value="pa-IN">Punjabi</option><option value="bn-IN">Bengali</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="od-IN">Odia</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="as-IN">Assamese</option><option value="ur-IN">Urdu</option><option value="en-IN">English</option></select>
+        <button class="button button-primary" id="docTranslateButton">Translate document</button><div id="docTranslateMessage" class="inline-message"></div><div id="docTranslateDownloads"></div>
+      </article>
+      <article class="panel">
+        <div class="panel-heading"><div class="panel-icon peach-icon">♫</div><div><h3>Content dubbing</h3><p>Dub a video or audio file into Indian languages, with voice identity preservation.</p></div></div>
+        <label class="field-label" for="dubFile">AUDIO OR VIDEO</label><input id="dubFile" type="file" accept="audio/*,video/*">
+        <label class="field-label" for="dubSource">SOURCE LANGUAGE</label><select id="dubSource" class="select-input"><option value="auto">Auto-detect</option><option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="pa-IN">Punjabi</option><option value="bn-IN">Bengali</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="od-IN">Odia</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option></select>
+        <label class="field-label" for="dubTargets">DUB INTO (1–12)</label><select id="dubTargets" class="select-input" multiple size="6"><option value="hi-IN">Hindi</option><option value="pa-IN">Punjabi</option><option value="bn-IN">Bengali</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="od-IN">Odia</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="as-IN">Assamese</option><option value="en-IN">English</option></select>
+        <label class="check-row"><input type="checkbox" id="dubRights"> I have permission to use and dub every speaker’s voice in this media.</label>
+        <button class="button button-primary" id="dubButton">Start dubbing job</button><div id="dubMessage" class="inline-message"></div><div id="dubDownloads" class="translation-result hidden"></div>
+        <p class="language-caveat">Dubbing runs as an asynchronous media-processing job. Upload only media and voices you have permission to use.</p>
+      </article>
+      <article class="panel">
+        <div class="panel-heading"><div class="panel-icon violet-icon">✦</div><div><h3>BookBuddy Voice Agent</h3><p>Conversational voice reading assistant, powered by Sarvam Voice Agents.</p></div></div>
+        {% if voice_agent_embed_code %}
+          <div class="voice-agent-widget">{{ voice_agent_embed_code|safe }}</div>
+        {% else %}
+          <div class="lexora-agent" id="lexoraAgent" data-agent-id="{{ voice_agent_id }}" data-ready="{{ 'true' if voice_agent_ready else 'false' }}">
+            <div class="lexora-agent-copy"><strong>Meet Lexora AI</strong><p>Your live BookBuddy reading companion. Start a voice session, ask about a chapter, and hear Lexora respond aloud.</p></div>
+            <div class="lexora-controls"><button class="button button-primary" id="lexoraStart" type="button">Start voice conversation</button><button class="button button-outline" id="lexoraMute" type="button" disabled>Mute microphone</button><button class="button button-outline" id="lexoraStop" type="button" disabled>End session</button></div>
+            <p class="lexora-status" id="lexoraStatus" role="status">{% if voice_agent_ready %}Ready to connect · Microphone permission will be requested when you start.{% else %}Voice assistant is not configured on this server yet.{% endif %}</p>
+            <div class="lexora-transcript" id="lexoraTranscript" aria-live="polite"></div>
+            <p class="language-caveat">Live voice requires HTTPS in production and microphone permission. Your existing Sarvam speech API key is not used for this connection.</p>
+          </div>
+        {% endif %}
       </article>
     </section>
 
@@ -196,8 +196,6 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+<script type="module" src="{{ url_for('static', filename='lexora.js') }}"></script>
 </body>
 </html>
-
-
-

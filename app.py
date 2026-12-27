@@ -1,4 +1,4 @@
-﻿"""BookBuddy AI — global multilingual reading companion.
+"""BookBuddy AI — global multilingual reading companion.
 
 Sarvam integrations: 105B chat, Mayura translation, Saaras speech-to-text,
 Bulbul text-to-speech, and Sarvam Vision Document AI (PDF parsing).
@@ -12,6 +12,9 @@ import json
 import os
 import re
 import secrets
+import subprocess
+import tempfile
+import sqlite3
 import time
 import zipfile
 from pathlib import Path
@@ -19,29 +22,31 @@ from typing import Any
 
 import requests
 from dotenv import load_dotenv
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request, redirect, url_for, session, flash
 from pypdf import PdfReader
 from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.security import generate_password_hash, check_password_hash
+import imageio_ffmpeg
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
-load_dotenv(
-    Path.home() / "Downloads" / "BookBuddy-AI-Global-Day2-4"
-    / "BookBuddy-AI-Global-Day2-4" / ".env",
-    override=False,
-)
-load_dotenv(
-    Path.home() / "Downloads" / "BookBuddy-AI-Global-Day2-4"
-    / "BookBuddy-AI-Global-Day2-4" / ".env",
-    override=False,
-)
+# Optional developer fallback for the original Windows workspace; hosted env vars take priority.
+if not os.getenv("SARVAM_API_KEY"):
+    load_dotenv(Path.home() / "Downloads" / "BookBuddy-AI-Global-Day2-4" / "BookBuddy-AI-Global-Day2-4" / ".env")
 
 app = Flask(__name__)
+app.secret_key = os.getenv("BOOKBUDDY_SECRET_KEY") or secrets.token_hex(32)
 app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024  # 100 MB transport ceiling; no character-count cap in the editor
 
 SARVAM_BASE = "https://api.sarvam.ai"
 CHAT_URL = f"{SARVAM_BASE}/v2/chat/completions"
 SARVAM_MODEL = os.getenv("SARVAM_MODEL", "sarvam-105b")
+# Voice Agents uses a separate key from the existing speech/chat API key.
+VOICE_AGENT_API_BASE = "https://apps.sarvam.ai/api/app-runtime/"
+VOICE_AGENT_ORG_ID = os.getenv("SARVAM_VOICE_AGENT_ORG_ID", "01a2a20e-ba6e-7e98-bf5b-aef756e7d378")
+VOICE_AGENT_WORKSPACE_ID = os.getenv("SARVAM_VOICE_AGENT_WORKSPACE_ID", "01a2a20e-ba72-7a99-bb46-b85b70f2736e")
+VOICE_AGENT_ID = os.getenv("SARVAM_VOICE_AGENT_ID", "Lexora-AI-375f27a6-1513")
+
 LANGUAGES = {
     "English": {"chat": "English", "code": "en-IN", "openlibrary": "eng", "gutenberg": "en", "tts": True},
     "Hindi": {"chat": "Hindi", "code": "hi-IN", "openlibrary": "hin", "gutenberg": "hi", "tts": True},
@@ -59,19 +64,12 @@ LANGUAGES = {
 }
 
 TRANSLATION_LANGUAGES = {
-    "English": "en-IN",
-    "Hindi": "hi-IN",
-    "Punjabi": "pa-IN",
-    "Bengali": "bn-IN",
-    "Gujarati": "gu-IN",
-    "Kannada": "kn-IN",
-    "Malayalam": "ml-IN",
-    "Marathi": "mr-IN",
-    "Odia": "od-IN",
-    "Tamil": "ta-IN",
-    "Telugu": "te-IN",
-    "Assamese": "as-IN",
-    "Urdu": "ur-IN",
+    "English": "en-IN", "Hindi": "hi-IN", "Bengali": "bn-IN", "Gujarati": "gu-IN",
+    "Kannada": "kn-IN", "Malayalam": "ml-IN", "Marathi": "mr-IN", "Odia": "od-IN",
+    "Punjabi": "pa-IN", "Tamil": "ta-IN", "Telugu": "te-IN", "Assamese": "as-IN",
+    "Bodo": "brx-IN", "Dogri": "doi-IN", "Kashmiri": "ks-IN", "Konkani": "kok-IN",
+    "Maithili": "mai-IN", "Manipuri (Meiteilon)": "mni-IN", "Nepali": "ne-IN",
+    "Sanskrit": "sa-IN", "Santali": "sat-IN", "Sindhi": "sd-IN", "Urdu": "ur-IN",
 }
 MAYURA_CODES = {"en-IN", "hi-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"}
 
@@ -144,48 +142,24 @@ def sarvam_post(path: str, payload: dict[str, Any], timeout: tuple[int, int] = (
 
 def chat(messages: list[dict[str, str]], max_tokens: int = 1000, json_mode: bool = False) -> str:
     payload: dict[str, Any] = {
-        "model": SARVAM_MODEL,
-        "messages": messages,
-        "temperature": 0.2,
-        "max_tokens": max_tokens,
+        "model": SARVAM_MODEL, "messages": messages,
+        "temperature": 0.2, "max_tokens": max_tokens,
     }
-
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
-
     body = sarvam_post("/v2/chat/completions", payload)
-
     choices = body.get("choices")
     choice = choices[0] if isinstance(choices, list) and choices else {}
     message = choice.get("message") if isinstance(choice, dict) else {}
-
     content = message.get("content") if isinstance(message, dict) else None
-
-    # Support both ordinary text and structured text content blocks.
     if isinstance(content, list):
-        parts = []
-        for item in content:
-            if isinstance(item, dict) and isinstance(item.get("text"), str):
-                parts.append(item["text"])
-        content = "\n".join(parts)
-
+        content = "\\n".join(item.get("text", "") for item in content
+                              if isinstance(item, dict) and isinstance(item.get("text"), str))
     if not isinstance(content, str) or not content.strip():
-        app.logger.warning(
-            "Sarvam chat returned no usable text: response_keys=%s choice_count=%s "
-            "message_keys=%s content_type=%s finish_reason=%s usage=%s",
-            list(body.keys()),
-            len(choices) if isinstance(choices, list) else None,
-            list(message.keys()) if isinstance(message, dict) else None,
-            type(content).__name__,
-            choice.get("finish_reason") if isinstance(choice, dict) else None,
-            body.get("usage"),
-        )
-        raise SarvamError(
-            "Sarvam returned no usable text. Please retry. "
-            "The server log contains diagnostic details."
-        )
-
+        app.logger.warning("Sarvam chat returned no usable text; response_keys=%s", list(body.keys()))
+        raise SarvamError("Sarvam returned no usable text. Please retry.")
     return content.strip()
+
 
 def chapter_brief(title: str, chapter: str, language: str) -> str:
     """Create a compact evidence-based brief for long chapters without truncating user text."""
@@ -237,16 +211,108 @@ def safe_json(text: str) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+AUTH_DB = BASE_DIR / "bookbuddy_users.sqlite3"
+
+def db_connection():
+    conn = sqlite3.connect(AUTH_DB)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+with db_connection() as _db:
+    _db.execute("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+
+@app.before_request
+def require_login():
+    public_endpoints = {"login", "register", "static", "health"}
+    if request.endpoint in public_endpoints or request.endpoint is None:
+        return None
+    if not session.get("user_id"):
+        if request.path.startswith("/api/"):
+            return jsonify(error="Please sign in to continue."), 401
+        return redirect(url_for("login", next=request.path))
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if session.get("user_id"):
+        return redirect(url_for("home"))
+    if request.method == "POST":
+        email = (request.form.get("email") or "").strip().lower()
+        password = request.form.get("password") or ""
+        with db_connection() as db:
+            user = db.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+        if user and check_password_hash(user["password_hash"], password):
+            session.clear(); session["user_id"] = user["id"]; session["user_email"] = user["email"]
+            return redirect(request.args.get("next") or url_for("home"))
+        flash("Email or password is incorrect.", "error")
+    return render_template("auth.html", mode="login")
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if session.get("user_id"):
+        return redirect(url_for("home"))
+    if request.method == "POST":
+        email = (request.form.get("email") or "").strip().lower()
+        password = request.form.get("password") or ""
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            flash("Enter a valid email address.", "error")
+        elif len(password) < 8:
+            flash("Use a password with at least 8 characters.", "error")
+        else:
+            try:
+                with db_connection() as db:
+                    cur = db.execute("INSERT INTO users(email,password_hash) VALUES(?,?)", (email, generate_password_hash(password)))
+                    session.clear(); session["user_id"] = cur.lastrowid; session["user_email"] = email
+                return redirect(url_for("home"))
+            except sqlite3.IntegrityError:
+                flash("An account with that email already exists. Please sign in.", "error")
+    return render_template("auth.html", mode="register")
+
+@app.post("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
 @app.get("/")
 def home():
-    return render_template("index.html", model=SARVAM_MODEL)
+    return render_template(
+        "index.html", model=SARVAM_MODEL,
+        voice_agent_embed_code=os.getenv("SARVAM_VOICE_AGENT_EMBED_CODE", ""),
+        voice_agent_id=VOICE_AGENT_ID,
+        voice_agent_ready=bool(os.getenv("SARVAM_VOICE_AGENT_API_KEY", "").strip()),
+        user_email=session.get("user_email", ""),
+    )
+
+
+@app.route("/api/sarvam/<path:api_path>", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
+def sarvam_voice_agent_proxy(api_path: str):
+    """Server-side proxy for Sarvam Voice Agents SDK; never expose its key to the browser."""
+    key = os.getenv("SARVAM_VOICE_AGENT_API_KEY", "").strip()
+    if not key:
+        return jsonify(error="Voice Agent is not configured. Add SARVAM_VOICE_AGENT_API_KEY to the server environment."), 503
+    if request.method == "OPTIONS":
+        return Response(status=204, headers={"Access-Control-Allow-Origin": request.headers.get("Origin", ""),
+                                             "Access-Control-Allow-Headers": "Content-Type, X-Requested-With",
+                                             "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS"})
+    url = f"{VOICE_AGENT_API_BASE.rstrip('/')}/{api_path.lstrip('/')}"
+    try:
+        upstream = requests.request(
+            request.method, url, params=request.args,
+            headers={"X-API-Key": key, "Content-Type": request.content_type or "application/json"},
+            data=request.get_data(), timeout=(10, 60),
+        )
+    except requests.RequestException:
+        return jsonify(error="Could not connect to Sarvam Voice Agents. Please try again."), 502
+    excluded = {"content-encoding", "content-length", "transfer-encoding", "connection"}
+    headers = [(name, value) for name, value in upstream.headers.items() if name.lower() not in excluded]
+    return Response(upstream.content, status=upstream.status_code, headers=headers)
 
 
 @app.get("/api/health")
 def health():
     return jsonify(status="ok", api_key_configured=bool(api_key()), model=SARVAM_MODEL,
                    integrations={"chat": True, "translation": True, "speech_to_text": True,
-                                 "text_to_speech": True, "document_ai": True,
+                                 "text_to_speech": True, "document_ai": True, "dictate": True,
+                                 "embeddings": True, "document_translation": True, "dubbing": True,
                                  "global_catalog": True})
 
 
@@ -273,30 +339,6 @@ def library_search():
                            headers={"User-Agent": "BookBuddyAI/1.0 (student hackathon prototype)"})
         res.raise_for_status()
         docs = res.json().get("docs", [])
-
-        # Fallback for Assamese and Urdu when language-filtered results are sparse.
-        if lang and language in {"Assamese", "Urdu"} and len(docs) < 5:
-            fallback_params = dict(params)
-            fallback_params.pop("language", None)
-            fallback_params["q"] = language
-            fallback_params["limit"] = 50
-
-            fallback_res = requests.get(
-                "https://openlibrary.org/search.json",
-                params=fallback_params,
-                timeout=15,
-                headers={"User-Agent": "BookBuddyAI/1.0 (student hackathon prototype)"}
-            )
-            fallback_res.raise_for_status()
-
-            existing_keys = {item.get("key") for item in docs}
-            for item in fallback_res.json().get("docs", []):
-                if (lang["openlibrary"] in item.get("language", [])
-                        and item.get("key") not in existing_keys):
-                    docs.append(item)
-                    existing_keys.add(item.get("key"))
-                    if len(docs) >= 12:
-                        break
         for item in docs[:12]:
             key = item.get("key", "")
             access = item.get("ebook_access", "no_ebook")
@@ -325,34 +367,32 @@ def library_search():
         params = {"search": query, "page": 1}
         if free_only:
             params["copyright"] = "false"
-        if lang and lang["gutenberg"]:
+        if lang:
             params["languages"] = lang["gutenberg"]
-
-        if language == "all" or (lang and lang["gutenberg"]):
-            res = requests.get("https://gutendex.com/books/", params=params, timeout=15,
-                               headers={"User-Agent": "BookBuddyAI/1.0 student reading project"})
-            res.raise_for_status()
-            for item in res.json().get("results", [])[:12]:
-                formats = item.get("formats") or {}
-                read_url = formats.get("text/html; charset=utf-8") or formats.get("text/html") or formats.get("text/plain; charset=utf-8") or formats.get("text/plain") or ""
-                if not read_url:
-                    read_url = f"https://www.gutenberg.org/ebooks/{item.get('id')}"
-                authors = [a.get("name", "") for a in item.get("authors", [])]
-                languages = item.get("languages", [])
-                # Gutendex's copyright=false means public domain in the USA; do not infer this for other records.
-                is_us_pd = item.get("copyright") is False
-                if free_only and not is_us_pd:
-                    continue
-                access_label = ("Free ebook · public domain in the USA" if is_us_pd
-                                else "Project Gutenberg listing · verify access and local rights")
-                results.append({
-                    "id": f"pg:{item.get('id')}", "title": item.get("title") or "Untitled",
-                    "author": ", ".join(authors[:2]) or "Author not listed", "year": None,
-                    "language_codes": languages, "cover": item.get("formats", {}).get("image/jpeg", ""),
-                    "source": "Project Gutenberg", "access": access_label,
-                    "is_free_or_borrowable": is_us_pd, "url": f"https://www.gutenberg.org/ebooks/{item.get('id')}",
-                    "format_url": read_url,
-                })
+        res = requests.get("https://gutendex.com/books/", params=params, timeout=15,
+                           headers={"User-Agent": "BookBuddyAI/1.0 student reading project"})
+        res.raise_for_status()
+        for item in res.json().get("results", [])[:12]:
+            formats = item.get("formats") or {}
+            read_url = formats.get("text/html; charset=utf-8") or formats.get("text/html") or formats.get("text/plain; charset=utf-8") or formats.get("text/plain") or ""
+            if not read_url:
+                read_url = f"https://www.gutenberg.org/ebooks/{item.get('id')}"
+            authors = [a.get("name", "") for a in item.get("authors", [])]
+            languages = item.get("languages", [])
+            # Gutendex's copyright=false means public domain in the USA; do not infer this for other records.
+            is_us_pd = item.get("copyright") is False
+            if free_only and not is_us_pd:
+                continue
+            access_label = ("Free ebook · public domain in the USA" if is_us_pd
+                            else "Project Gutenberg listing · verify access and local rights")
+            results.append({
+                "id": f"pg:{item.get('id')}", "title": item.get("title") or "Untitled",
+                "author": ", ".join(authors[:2]) or "Author not listed", "year": None,
+                "language_codes": languages, "cover": item.get("formats", {}).get("image/jpeg", ""),
+                "source": "Project Gutenberg", "access": access_label,
+                "is_free_or_borrowable": is_us_pd, "url": f"https://www.gutenberg.org/ebooks/{item.get('id')}",
+                "format_url": read_url,
+            })
     except (requests.RequestException, ValueError) as exc:
         errors.append(f"Project Gutenberg: {type(exc).__name__}")
 
@@ -393,110 +433,23 @@ def extract_file():
     return jsonify(text=text, filename=uploaded.filename, characters=len(text))
 
 
-
-def translate_summary(text: str, language: str) -> tuple[str, str]:
-    """Translate an English summary into the selected Indian language."""
-    target = TRANSLATION_LANGUAGES[language]
-    model = "mayura:v1" if target in MAYURA_CODES else "sarvam-translate:v1"
-    limit = 850 if model == "mayura:v1" else 1700
-
-    # Split at word boundaries so every request stays within API limits.
-    words = text.split()
-    chunks = []
-    current = ""
-
-    for word in words:
-        candidate = f"{current} {word}".strip()
-        if len(candidate) > limit and current:
-            chunks.append(current)
-            current = word
-        else:
-            current = candidate
-
-    if current:
-        chunks.append(current)
-
-    translated_parts = []
-
-    for chunk in chunks:
-        payload = {
-            "input": chunk,
-            "source_language_code": "en-IN",
-            "target_language_code": target,
-            "model": model,
-        }
-
-        if model == "mayura:v1":
-            payload.update({
-                "mode": "modern-colloquial",
-                "output_script": "fully-native",
-            })
-
-        body = sarvam_post("/translate", payload)
-        translated = body.get("translated_text", "")
-
-        if not isinstance(translated, str) or not translated.strip():
-            raise SarvamError(
-                f"Translation returned an empty response for {language}. Please retry."
-            )
-
-        translated_parts.append(translated.strip())
-
-    return "\n\n".join(translated_parts), model
-
-
 @app.post("/api/summarize")
 def summarize():
     try:
         data = request.get_json(silent=True) or {}
         title, chapter, language = chapter_payload(data)
-
-        # First create reliable English notes, including for long chapters.
-        context = chapter_brief(title, chapter, "English")
-
-        english_summary = chat([
+        note = ""
+        context = chapter_brief(title, chapter, language)
+        output = chat([
             {"role": "system", "content": (
-                "You are BookBuddy, a careful and detailed reading companion for students. "
-                "Use only the supplied chapter or notes. Never invent characters, events, "
-                "facts, examples, explanations, or conclusions. "
-                "Create a complete, informative study summary that preserves the chapter's "
-                "main message, important events, reasoning, and useful details. "
-                "Do not make the summary excessively short or reduce it to a few sentences. "
-                "For a substantial chapter, aim for approximately 300-450 words. "
-                "For shorter source material, use a proportionately shorter summary while "
-                "still covering all important information. "
-                "Use exactly these four headings: Short Summary, Key Ideas, "
-                "Important Details, Remember This. "
-                "Under Short Summary, explain the chapter's overall meaning in connected "
-                "sentences. Under Key Ideas, explain the main concepts with useful detail. "
-                "Under Important Details, include relevant facts, examples, events, and "
-                "supporting points. Under Remember This, give the most important takeaways. "
-                "Use readable paragraphs and bullet points where appropriate. "
-                "Avoid repetition, vague statements, and unnecessary introductions."
+                "You are BookBuddy, a careful multilingual reading companion. Use only the supplied chapter or section notes; do not invent facts. "
+                f"Write in {LANGUAGES[language]['chat']}. Use headings: Short Summary, Key Ideas, Important Details, Remember This. "
+                "Keep it clear and suitable for students. " + note
             )},
-            {"role": "user", "content": (
-                f"Title: {title}\n\n"
-                f"Chapter or full-chapter notes:\n{context}\n\n"
-                "Create the complete study summary now. Preserve important details."
-            )},
-        ], 1600)
-
-        if language == "English":
-            output = english_summary
-            translation_model = None
-            note = ""
-        else:
-            output, translation_model = translate_summary(english_summary, language)
-            note = f"Translated from English using {translation_model}."
-
-        return jsonify(
-            summary=output,
-            model=SARVAM_MODEL,
-            translation_model=translation_model,
-            language=language,
-            language_note=note,
-        )
-
+            {"role": "user", "content": f"Title: {title}\n\nChapter or full-chapter notes:\n{context}\n\nCreate a helpful summary."},
+        ], 1100)
+        return jsonify(summary=output, model=SARVAM_MODEL, language=language,
+                       language_note=note)
     except AppInputError as exc:
         return jsonify(error=str(exc)), 400
     except SarvamError as exc:
@@ -508,10 +461,14 @@ def ask():
     try:
         data = request.get_json(silent=True) or {}
         title, chapter, language = chapter_payload(data)
-        chapter = chapter_brief(title, chapter, language)
         question = str(data.get("question") or "").strip()[:600]
         if len(question) < 3:
             raise AppInputError("Write a question of at least 3 characters.")
+        try:
+            passages = semantic_passages(chapter, question, 4) if len(chapter) > 2500 else [chapter]
+            chapter = "\\n\\n[SEMANTICALLY RETRIEVED PASSAGES]\\n\\n".join(passages) or chapter_brief(title, chapter, language)
+        except (requests.RequestException, SarvamError):
+            chapter = chapter_brief(title, chapter, language)
         answer = chat([
             {"role": "system", "content": (
                 "You are BookBuddy, a patient reading tutor. Answer only from the provided chapter. "
@@ -525,6 +482,55 @@ def ask():
         return jsonify(error=str(exc)), 400
     except SarvamError as exc:
         return jsonify(error=str(exc)), exc.status_code
+
+
+def get_embeddings(texts: list[str]) -> list[list[float]]:
+    response = requests.post(
+        f"{SARVAM_BASE}/v2/embeddings",
+        headers={"api-subscription-key": api_key(), "Content-Type": "application/json"},
+        json={"model": "embeddinggemma-2", "input": texts},
+        timeout=(15, 90),
+    )
+    try:
+        body = response.json()
+    except ValueError:
+        body = {}
+    if not response.ok:
+        raise SarvamError(f"EmbeddingGemma 2 returned HTTP {response.status_code}.")
+    items = body.get("data", [])
+    return [item.get("embedding", []) for item in items if isinstance(item, dict)]
+
+
+def semantic_passages(text: str, query: str, limit: int = 4) -> list[str]:
+    chunks = [text[i:i+1800] for i in range(0, len(text), 1800)]
+    if not chunks:
+        return []
+    vectors = get_embeddings(["title: none | text: " + c for c in chunks] +
+                             ["task: search result | query: " + query])
+    if len(vectors) != len(chunks) + 1:
+        return []
+    qv = vectors[-1]
+    scored = []
+    for chunk, vector in zip(chunks, vectors[:-1]):
+        score = sum(float(a) * float(b) for a, b in zip(qv, vector))
+        scored.append((score, chunk))
+    return [chunk for _, chunk in sorted(scored, reverse=True)[:limit]]
+
+
+@app.post("/api/semantic-search")
+def semantic_search():
+    try:
+        data = request.get_json(silent=True) or {}
+        _, chapter, _ = chapter_payload(data)
+        query = str(data.get("question") or "").strip()
+        if len(query) < 3:
+            raise AppInputError("Enter a search question of at least 3 characters.")
+        passages = semantic_passages(chapter, query)
+        return jsonify(passages=passages, model="embeddinggemma-2")
+    except AppInputError as exc:
+        return jsonify(error=str(exc)), 400
+    except (SarvamError, requests.RequestException) as exc:
+        return jsonify(error=str(exc)), getattr(exc, "status_code", 502)
 
 
 @app.post("/api/quiz")
@@ -603,15 +609,16 @@ def speak():
     data = request.get_json(silent=True) or {}
     text = str(data.get("text") or "").strip()
     language = str(data.get("language") or "English")
-    code = {"English": "en-IN", "Hindi": "hi-IN", "Punjabi": "pa-IN"}.get(language)
-    if not code:
-        return jsonify(error="Bulbul voice output supports English, Hindi and Punjabi in this app."), 400
-    if not text or len(text) > 2400:
-        return jsonify(error="Select text containing 1–2,400 characters to speak. This is the voice-generation limit; your chapter remains unchanged."), 400
+    lang = LANGUAGES.get(language)
+    if not lang or not lang.get("tts"):
+        return jsonify(error="Bulbul supports 11 languages: English, Hindi, Punjabi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Tamil and Telugu. Assamese and Urdu are not supported by Bulbul."), 400
+    if not text or len(text) > 2500:
+        return jsonify(error="Select text containing 1–2,500 characters to speak. Your chapter remains unchanged."), 400
+    # The documented v4 Flash default persona works with every supported language_code.
     try:
         body = sarvam_post("/text-to-speech", {
-            "text": text, "target_language_code": code, "language_code": code,
-            "model": "bulbul:v4-flash", "speaker": "simran_en_customer",
+            "text": text, "language_code": lang["code"],
+            "model": "bulbul:v4-flash",
             "output_audio_codec": "mp3", "speech_sample_rate": 22050,
         })
         audios = body.get("audios") or []
@@ -620,6 +627,130 @@ def speak():
         return jsonify(audio_base64=audios[0], mime_type="audio/mpeg", model="bulbul:v4-flash")
     except SarvamError as exc:
         return jsonify(error=str(exc)), exc.status_code
+
+
+@app.post("/api/dictate")
+def dictate():
+    """Create an asynchronous Sarvam Dictate job for recordings up to one hour."""
+    uploaded = request.files.get("audio") or request.files.get("file")
+    if not uploaded or not uploaded.filename:
+        return jsonify(error="Choose an audio or video recording first."), 400
+    if not api_key():
+        return jsonify(error="Sarvam API key is not configured."), 503
+
+    # Save the upload to disk rather than loading a long video into application memory.
+    if request.content_length and request.content_length > 100 * 1024 * 1024:
+        return jsonify(error="Choose a source video or audio file smaller than 100 MB."), 413
+
+    language = (request.form.get("language") or "auto").strip()
+    allowed = set(TRANSLATION_LANGUAGES.values()) | {"or-IN"}
+    if language not in allowed and language not in {"auto", ""}:
+        return jsonify(error="Choose one of the listed Dictate languages."), 400
+    # Sarvam Dictate's language code for Odia is or-IN (the Translate API uses od-IN).
+    if language == "od-IN":
+        language = "or-IN"
+
+    try:
+        safe_name = Path(uploaded.filename).name or "voice-note"
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / safe_name
+            mp3 = Path(tmp) / "dictate-audio.mp3"
+            uploaded.save(source)
+            if not source.exists() or source.stat().st_size == 0:
+                return jsonify(error="The selected file contains no data. Please choose it again."), 400
+            ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+            # Probe metadata only, then extract just the first audio track to a compact speech-friendly file.
+            probe = subprocess.run(
+                [ffmpeg, "-hide_banner", "-i", str(source)],
+                capture_output=True, text=True, timeout=35,
+            )
+            diagnostic = (probe.stderr or "") + (probe.stdout or "")
+            duration_match = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", diagnostic)
+            if "Audio:" not in diagnostic:
+                return jsonify(error="This file has no readable audio track. Choose an audio file or a video with sound."), 400
+            if duration_match:
+                hours, minutes, seconds = duration_match.groups()
+                duration = int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+                if duration > 3600.5:
+                    return jsonify(error=f"This recording is {duration/60:.1f} minutes long. Sarvam Dictate supports up to 60 minutes per job."), 400
+            convert = subprocess.run(
+                [ffmpeg, "-y", "-i", str(source), "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "16000", "-b:a", "96k", "-t", "3600", "-f", "mp3", str(mp3)],
+                capture_output=True, text=True, timeout=600,
+            )
+            if convert.returncode != 0 or not mp3.exists() or mp3.stat().st_size < 1000:
+                return jsonify(error="Could not extract the audio track. Try an MP3, WAV, M4A or a video with clear sound."), 400
+            # The compact MP3 stays comfortably below Sarvam's approximately 100 MB upload gateway limit.
+            form_data = {}
+            if language and language != "auto":
+                form_data["language_code"] = language
+            with mp3.open("rb") as audio_stream:
+                response = requests.post(
+                    f"{SARVAM_BASE}/v2/dictate/jobs",
+                    headers={"api-subscription-key": api_key()},
+                    files={"file": ("dictate-audio.mp3", audio_stream, "audio/mpeg")},
+                    data=form_data,
+                    timeout=(30, 600),
+                )
+        try:
+            body = response.json()
+        except ValueError:
+            body = {}
+        if not response.ok:
+            err = body.get("error", {}) if isinstance(body, dict) else {}
+            detail = err.get("message", "") if isinstance(err, dict) else str(err)
+            return jsonify(error=detail or f"Sarvam Dictate job creation failed (HTTP {response.status_code})."), response.status_code
+        job_id = body.get("job_id")
+        if not job_id:
+            return jsonify(error="Sarvam accepted the request but did not return a job ID. Check the Sarvam dashboard before retrying to avoid duplicate billing."), 502
+        return jsonify(job_id=job_id, job_state=body.get("job_state", "Accepted"), model="sarvam-dictate-jobs"), 202
+    except subprocess.TimeoutExpired:
+        return jsonify(error="Audio extraction took too long. Try a smaller MP4, MP3, WAV or M4A recording."), 408
+    except requests.Timeout:
+        return jsonify(error="The upload timed out. Check the Sarvam dashboard before retrying; the job may have been accepted."), 504
+    except requests.RequestException:
+        return jsonify(error="Could not reach Sarvam Dictate. Please check your connection and retry only after checking whether a job was created."), 502
+    except Exception:
+        app.logger.exception("Dictate job creation failed")
+        return jsonify(error="Could not process this recording. Try an MP3, WAV, M4A or MP4 file."), 400
+
+
+@app.get("/api/dictate/<job_id>")
+def dictate_job_status(job_id: str):
+    """Poll one previously-created Dictate job. Poll no more often than every 5 seconds."""
+    if not re.fullmatch(r"[0-9a-fA-F-]{36}", job_id):
+        return jsonify(error="Invalid Dictate job ID."), 400
+    try:
+        response = requests.get(
+            f"{SARVAM_BASE}/v2/dictate/jobs/{job_id}",
+            headers={"api-subscription-key": api_key()},
+            timeout=(15, 45),
+        )
+        try:
+            body = response.json()
+        except ValueError:
+            body = {}
+        if not response.ok:
+            err = body.get("error", {}) if isinstance(body, dict) else {}
+            detail = err.get("message", "") if isinstance(err, dict) else str(err)
+            return jsonify(error=detail or f"Could not check Dictate job (HTTP {response.status_code})."), response.status_code
+        state = body.get("job_state", "Pending")
+        if state == "Failed":
+            err = body.get("error") or {}
+            detail = err.get("message", "The recording could not be transcribed.") if isinstance(err, dict) else str(err)
+            return jsonify(job_state=state, error=detail), 422
+        if state == "Completed":
+            result = body.get("result") or {}
+            return jsonify(
+                job_state=state,
+                text=result.get("text", ""),
+                transcript=result.get("transcript", ""),
+                language_code=result.get("language_code"),
+                degraded=result.get("degraded"),
+                audio_duration_s=(result.get("usage") or {}).get("audio_duration_s"),
+            )
+        return jsonify(job_state=state)
+    except requests.RequestException:
+        return jsonify(error="Could not check transcription progress. Please try again."), 502
 
 
 @app.post("/api/transcribe")
@@ -690,15 +821,142 @@ def document_parse():
         return jsonify(error=f"Document AI could not parse this PDF: {str(exc)[:260]}"), 502
 
 
+DOCUMENT_TRANSLATION_LANGS = set(TRANSLATION_LANGUAGES.values()) - {"od-IN"}
+DOCUMENT_TRANSLATION_LANGS.add("or-IN")
+
+
+def sarvam_request(method: str, url: str, **kwargs):
+    headers = kwargs.pop("headers", {})
+    headers["api-subscription-key"] = api_key()
+    headers.setdefault("Content-Type", "application/json")
+    response = requests.request(method, url, headers=headers, timeout=(20, 120), **kwargs)
+    try:
+        body = response.json()
+    except ValueError:
+        body = {}
+    if not response.ok:
+        err = body.get("error", {}) if isinstance(body, dict) else {}
+        detail = err.get("message", "") if isinstance(err, dict) else str(err)
+        raise SarvamError(detail or f"Sarvam returned HTTP {response.status_code}.",
+                          response.status_code if response.status_code < 500 else 502)
+    return body
+
+
+@app.post("/api/document-translation")
+def document_translation_create():
+    uploaded = request.files.get("file")
+    source = (request.form.get("source") or "en-IN").strip()
+    targets = [v.strip() for v in request.form.get("targets", "").split(",") if v.strip()]
+    if not uploaded or not uploaded.filename:
+        return jsonify(error="Choose a document to translate."), 400
+    allowed_ext = {".pdf",".doc",".docx",".odt",".xls",".xlsx",".ods",".ppt",".pptx",".odp",".html",".xhtml",".mhtml",".md",".markdown",".txt"}
+    ext = Path(uploaded.filename).suffix.lower()
+    if ext not in allowed_ext:
+        return jsonify(error="Unsupported document format."), 400
+    if source not in DOCUMENT_TRANSLATION_LANGS or not targets or len(targets) > 12 or any(t not in DOCUMENT_TRANSLATION_LANGS for t in targets):
+        return jsonify(error="Choose a supported source and 1–12 target languages."), 400
+    try:
+        created = sarvam_request("POST", f"{SARVAM_BASE}/translate/document/jobs", json={
+            "source_language_code": source, "target_language_codes": targets,
+            "original_filename": Path(uploaded.filename).name,
+            "job_name": Path(uploaded.filename).stem[:255],
+        })
+        upload = requests.put(created["upload_url"], data=uploaded.read(),
+                              headers={"Content-Type": uploaded.mimetype or "application/octet-stream",
+                                       "x-ms-blob-type": "BlockBlob"}, timeout=(20, 180))
+        upload.raise_for_status()
+        job_id = created["job_id"]
+        sarvam_request("POST", f"{SARVAM_BASE}/translate/document/jobs/{job_id}/start")
+        return jsonify(job_id=job_id, message="Document uploaded; translation is processing.")
+    except (SarvamError, requests.RequestException, KeyError) as exc:
+        return jsonify(error=str(exc)[:400]), getattr(exc, "status_code", 502)
+
+
+@app.get("/api/document-translation/<job_id>")
+def document_translation_status(job_id):
+    try:
+        status = sarvam_request("GET", f"{SARVAM_BASE}/translate/document/jobs/{job_id}/live-status")
+        translations = status.get("translations", [])
+        return jsonify(job_state=status.get("job_state"), progress=status.get("progress", 0),
+                       translations=translations)
+    except SarvamError as exc:
+        return jsonify(error=str(exc)), exc.status_code
+
+
+@app.post("/api/document-translation/<job_id>/export")
+def document_translation_export(job_id):
+    lang = (request.get_json(silent=True) or {}).get("language", "")
+    if lang not in DOCUMENT_TRANSLATION_LANGS:
+        return jsonify(error="Choose a supported export language."), 400
+    try:
+        result = sarvam_request("POST", f"{SARVAM_BASE}/translate/document/jobs/{job_id}/export",
+                                params={"lang": lang})
+        return jsonify(export_id=result.get("export_id"), language=lang, state=result.get("export_state", "Pending"))
+    except SarvamError as exc:
+        return jsonify(error=str(exc)), exc.status_code
+
+
+@app.get("/api/document-translation/<job_id>/exports")
+def document_translation_exports(job_id):
+    try:
+        results = []
+        for lang in request.args.getlist("lang"):
+            status = sarvam_request("GET", f"{SARVAM_BASE}/translate/document/jobs/{job_id}/export/status",
+                                    params={"lang": lang})
+            if status.get("download_url"):
+                results.append({"language": lang, "filename": status.get("filename"),
+                                "download_url": status["download_url"], "state": status.get("export_state")})
+        return jsonify(exports=results)
+    except SarvamError as exc:
+        return jsonify(error=str(exc)), exc.status_code
+
+
+@app.post("/api/dubbing")
+def dubbing_create():
+    uploaded = request.files.get("file")
+    source = (request.form.get("source") or "auto").strip()
+    targets = [v.strip() for v in request.form.get("targets", "").split(",") if v.strip()]
+    if not uploaded or not uploaded.filename:
+        return jsonify(error="Choose an audio or video file to dub."), 400
+    if not targets or len(targets) > 12:
+        return jsonify(error="Choose 1–12 dubbing target languages."), 400
+    try:
+        created = sarvam_request("POST", f"{SARVAM_BASE}/dubbing/jobs", json={
+            "src_lang": source, "target_langs": targets,
+            "export_options": ["video", "audio", "srt"],
+            "voice_cloning": True, "num_speakers": 1,
+            "register": "modern-colloquial", "editor_flow": False,
+            "job_name": Path(uploaded.filename).stem[:255],
+        })
+        data = created.get("data", created)
+        upload = requests.put(data["upload_url"], data=uploaded.read(),
+                              headers={"Content-Type": uploaded.mimetype or "application/octet-stream",
+                                       "x-ms-blob-type": "BlockBlob"}, timeout=(20, 300))
+        upload.raise_for_status()
+        job_id = data["job_id"]
+        sarvam_request("POST", f"{SARVAM_BASE}/dubbing/jobs/{job_id}/start")
+        return jsonify(job_id=job_id, message="Media uploaded; dubbing job started.")
+    except (SarvamError, requests.RequestException, KeyError) as exc:
+        return jsonify(error=str(exc)[:400]), getattr(exc, "status_code", 502)
+
+
+@app.get("/api/dubbing/<job_id>")
+def dubbing_status(job_id):
+    try:
+        progress = sarvam_request("GET", f"{SARVAM_BASE}/dubbing/jobs/{job_id}/live-status")
+        exports = sarvam_request("GET", f"{SARVAM_BASE}/dubbing/jobs/{job_id}/export-status",
+                                 params={"limit": 100})
+        return jsonify(progress=progress.get("data", progress),
+                       exports=exports.get("data", {}).get("exports", []))
+    except SarvamError as exc:
+        return jsonify(error=str(exc)), exc.status_code
+
+
 @app.errorhandler(RequestEntityTooLarge)
 def too_large(_error):
-    return jsonify(error="That upload is too large. Please keep files under 12 MB."), 413
+    return jsonify(error="That upload is too large. Please keep files under 100 MB."), 413
 
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
     app.run(host="0.0.0.0", port=port, debug=False)
-
-
-
-

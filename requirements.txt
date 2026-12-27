@@ -4,3 +4,4 @@ python-dotenv>=1.0,<2.0
 pypdf>=5.0,<7.0
 gunicorn>=23.0,<24.0
 sarvamai>=0.1.52,<1.0
+imageio-ffmpeg>=0.5,<1.0

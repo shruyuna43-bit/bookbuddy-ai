@@ -233,7 +233,7 @@ $('speakSummary').addEventListener('click', async () => {
   const text = $('summaryText').textContent.trim(); setMessage('voiceMessage');
   setBusy($('speakSummary'), true, 'Creating audio…');
   try {
-    const data = await postJSON('/api/speak', {text: text.slice(0, 2400), language: languageSelect.value});
+    const data = await postJSON('/api/speak', {text: text.slice(0, 2500), language: languageSelect.value});
     const audio = $('summaryAudio'); audio.src = `data:${data.mime_type};base64,${data.audio_base64}`; audio.classList.remove('hidden'); await audio.play();
     setMessage('voiceMessage', 'Audio generated with Bulbul v4 Flash.', 'success');
   } catch (error) { setMessage('voiceMessage', error.message); }
@@ -254,6 +254,152 @@ $('audioQuestion').addEventListener('change', async (event) => {
 });
 
 
+
+$('dictateAudio').addEventListener('change', async (event) => {
+  const file = event.target.files?.[0]; if (!file) return;
+  $('dictateFileName').textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB`;
+  if (!file.size) { setMessage('dictateMessage', 'This file is empty. Please choose a recording that contains audio.'); event.target.value=''; return; }
+  if (file.size >= 95 * 1024 * 1024) { setMessage('dictateMessage', 'Choose a recording smaller than 95 MB.'); event.target.value=''; return; }
+  const form = new FormData(); form.append('audio', file, file.name);
+  if ($('dictateLanguage').value) form.append('language', $('dictateLanguage').value);
+  const label = $('dictateDropzone').querySelector('.upload-button');
+  label.textContent = 'Uploading recording…'; label.classList.add('is-busy');
+  $('dictateResult').classList.add('hidden'); $('dictateTranslationResult').classList.add('hidden');
+  setMessage('dictateMessage', 'Uploading your recording to Sarvam Dictate Jobs. A job is billed when submitted; do not submit the same file again while it is processing.');
+  try {
+    const createResponse = await fetch('/api/dictate', {method:'POST', body:form});
+    const created = await createResponse.json().catch(() => ({}));
+    if (!createResponse.ok) throw new Error(created.error || `Dictate upload failed (${createResponse.status}).`);
+    const jobId = created.job_id;
+    if (!jobId) throw new Error('Sarvam did not return a job ID. Check your Sarvam dashboard before retrying.');
+    let result = null;
+    for (let attempt = 0; attempt < 360; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 5000));
+      setMessage('dictateMessage', `Sarvam is transcribing your recording… ${Math.min(attempt + 1, 360) * 5} seconds elapsed. Please keep this page open.`);
+      const statusResponse = await fetch(`/api/dictate/${encodeURIComponent(jobId)}`);
+      const status = await statusResponse.json().catch(() => ({}));
+      if (!statusResponse.ok) throw new Error(status.error || `Could not read Dictate job (${statusResponse.status}).`);
+      if (status.job_state === 'Completed') { result = status; break; }
+      if (status.job_state === 'Failed') throw new Error(status.error || 'Sarvam could not transcribe this recording.');
+    }
+    if (!result) throw new Error('This transcription is taking longer than expected. Your job may still be processing; do not upload it again.');
+    const polished = result.text || result.transcript || '';
+    if (!polished.trim()) throw new Error('No speech was detected. Try a clearer recording.');
+    $('dictateResult').textContent = `Original transcript (${result.language_code || 'language detected'}):\n\n${polished}`;
+    $('dictateResult').classList.remove('hidden'); $('readerQuestion').value = polished;
+
+    const target = $('dictateTranslateTarget').value;
+    if (target) {
+      let source = result.language_code || $('dictateLanguage').value;
+      if (source === 'or-IN') source = 'od-IN';
+      if (!source) {
+        setMessage('dictateMessage', 'Transcript is ready, but Sarvam did not identify the spoken language. Choose the source language in the voice-note language list to translate it.', 'success');
+      } else if (source === target) {
+        setMessage('dictateMessage', 'Transcript is ready. The selected translation language matches the recording language, so no translation was needed.', 'success');
+      } else {
+        const mayuraCodes = new Set(['en-IN','hi-IN','bn-IN','gu-IN','kn-IN','ml-IN','mr-IN','od-IN','pa-IN','ta-IN','te-IN']);
+        const chunkLimit = mayuraCodes.has(source) && mayuraCodes.has(target) ? 900 : 1800;
+        const chunks = splitTranslationInput(polished, chunkLimit); const translated = [];
+        for (let index = 0; index < chunks.length; index++) {
+          setMessage('dictateMessage', `Transcription complete. Translating section ${index + 1} of ${chunks.length}…`);
+          const data = await postJSON('/api/translate', {text: chunks[index], source, target});
+          translated.push(data.translated_text || '');
+          $('dictateTranslationResult').textContent = `Translation (${target}):\n\n${translated.join('\n\n')}`;
+          $('dictateTranslationResult').classList.remove('hidden');
+        }
+        $('readerQuestion').value = translated.join('\n\n');
+        setMessage('dictateMessage', `Transcription and translation complete. Audio duration: ${result.audio_duration_s ? Math.ceil(result.audio_duration_s) + ' seconds' : 'reported by Sarvam'}. Translation uses additional API credits.`, 'success');
+      }
+    } else {
+      setMessage('dictateMessage', `Your transcript is ready and has been added to Ask BookBuddy. Audio duration: ${result.audio_duration_s ? Math.ceil(result.audio_duration_s) + ' seconds' : 'reported by Sarvam'}.`, 'success');
+    }
+  } catch (error) { setMessage('dictateMessage', error.message); }
+  finally { event.target.value = ''; label.textContent = 'Choose audio or video'; label.classList.remove('is-busy'); }
+});
+const dictateDropzone = $('dictateDropzone');
+['dragenter','dragover'].forEach(type => dictateDropzone.addEventListener(type, event => { event.preventDefault(); dictateDropzone.classList.add('drag-over'); }));
+['dragleave','drop'].forEach(type => dictateDropzone.addEventListener(type, event => { event.preventDefault(); dictateDropzone.classList.remove('drag-over'); }));
+dictateDropzone.addEventListener('drop', event => { const file = event.dataTransfer.files?.[0]; if (!file) return; const transfer = new DataTransfer(); transfer.items.add(file); $('dictateAudio').files = transfer.files; $('dictateAudio').dispatchEvent(new Event('change', {bubbles:true})); });
+
+// Full-document translation: asynchronous provider job, then per-language export.
+$('docTranslateButton').addEventListener('click', async () => {
+  const file = $('docTranslateFile').files?.[0];
+  const targets = [...$('docTargets').selectedOptions].map(o => o.value);
+  if (!file) { setMessage('docTranslateMessage','Choose a document first.'); return; }
+  if (!targets.length || targets.length > 12) { setMessage('docTranslateMessage','Select between 1 and 12 target languages.'); return; }
+  const form = new FormData(); form.append('file',file); form.append('source',$('docSource').value); form.append('targets',targets.join(','));
+  setBusy($('docTranslateButton'),true,'Uploading document…');
+  $('docTranslateDownloads').replaceChildren();
+  try {
+    const response = await fetch('/api/document-translation',{method:'POST',body:form});
+    const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Document translation could not start.');
+    setMessage('docTranslateMessage',`Job ${data.job_id} started. Checking progress…`,'success');
+    const exported = new Set();
+    for (let attempt=0; attempt<80; attempt++) {
+      await new Promise(resolve=>setTimeout(resolve,12000));
+      const r = await fetch(`/api/document-translation/${encodeURIComponent(data.job_id)}`);
+      const status = await r.json(); if (!r.ok) throw new Error(status.error || 'Could not read translation status.');
+      const done = (status.translations || []).filter(t=>t.state==='Completed' && t.target_language_code);
+      for (const item of done) {
+        const lang=item.target_language_code;
+        if (!exported.has(lang)) {
+          exported.add(lang);
+          await postJSON(`/api/document-translation/${encodeURIComponent(data.job_id)}/export`,{language:lang});
+        }
+      }
+      setMessage('docTranslateMessage',`Translation ${status.progress || 0}% · ${done.length}/${targets.length} language(s) ready…`,'success');
+      if (['Completed','PartiallyCompleted','Failed'].includes(status.job_state)) break;
+    }
+    for (let attempt=0; attempt<30; attempt++) {
+      const langs=[...exported];
+      if (!langs.length) break;
+      const r=await fetch(`/api/document-translation/${encodeURIComponent(data.job_id)}/exports?${langs.map(x=>'lang='+encodeURIComponent(x)).join('&')}`);
+      const result=await r.json(); if (!r.ok) throw new Error(result.error || 'Could not fetch translated files.');
+      $('docTranslateDownloads').replaceChildren();
+      (result.exports || []).forEach(item=>{
+        const link=document.createElement('a'); link.href=item.download_url; link.textContent=`Download ${item.filename || item.language}`; link.target='_blank'; link.rel='noopener';
+        link.className='text-button'; $('docTranslateDownloads').appendChild(link);
+      });
+      if ((result.exports || []).length >= exported.size) break;
+      await new Promise(resolve=>setTimeout(resolve,8000));
+    }
+    setMessage('docTranslateMessage','Document translation finished. Download each completed language below.','success');
+  } catch(error) { setMessage('docTranslateMessage',error.message); }
+  finally { setBusy($('docTranslateButton'),false); }
+});
+
+// Sarvam Dubbing: create, upload and start; poll job and expose completed export links.
+$('dubButton').addEventListener('click', async () => {
+  const file=$('dubFile').files?.[0];
+  const targets=[...$('dubTargets').selectedOptions].map(o=>o.value);
+  if(!file){setMessage('dubMessage','Choose an audio or video file first.');return;}
+  if(!targets.length || targets.length>12){setMessage('dubMessage','Select between 1 and 12 target languages.');return;}
+  if(!$('dubRights').checked){setMessage('dubMessage','Please confirm speaker permission before starting.');return;}
+  const form=new FormData();form.append('file',file);form.append('source',$('dubSource').value);form.append('targets',targets.join(','));
+  setBusy($('dubButton'),true,'Uploading media…');$('dubDownloads').classList.remove('hidden');$('dubDownloads').textContent='';
+  try{
+    const response=await fetch('/api/dubbing',{method:'POST',body:form});const data=await response.json();
+    if(!response.ok)throw new Error(data.error || 'Dubbing job could not start.');
+    setMessage('dubMessage',`Dubbing job ${data.job_id} started. This may take several minutes.`,'success');
+    for(let i=0;i<80;i++){
+      await new Promise(resolve=>setTimeout(resolve,12000));
+      const r=await fetch(`/api/dubbing/${encodeURIComponent(data.job_id)}`);const status=await r.json();
+      if(!r.ok)throw new Error(status.error || 'Could not check dubbing status.');
+      const exports=status.exports || [];
+      $('dubDownloads').replaceChildren();
+      exports.filter(item=>item.status==='completed' && item.download_url).forEach(item=>{
+        const link=document.createElement('a');link.href=item.download_url;link.target='_blank';link.rel='noopener';
+        link.className='text-button';link.textContent=`Download ${item.target_language} · ${item.export_type}`;
+        $('dubDownloads').appendChild(link);
+      });
+      const state=String(status.progress?.status || '').toLowerCase();
+      if(state==='failed') throw new Error(status.progress?.error_message || 'Dubbing job failed. Check Sarvam Content Studio.');
+      if(state==='completed' && exports.length && exports.every(item=>['completed','failed'].includes(item.status))) break;
+    }
+    setMessage('dubMessage','Dubbing processing finished. Open each completed export link below to download it.','success');
+  }catch(error){setMessage('dubMessage',error.message);}
+  finally{setBusy($('dubButton'),false);}
+});
 // In-site reader for provider-supplied HTML/text editions (currently Project Gutenberg).
 let currentReaderUrl = '';
 function openBookReader(book) {

@@ -24,7 +24,7 @@ BookBuddy searches **Open Library's catalogue** and **Project Gutenberg's ebook 
 4. TXT and text-based PDF extraction.
 5. Optional Sarvam Vision Document AI parse for scanned PDFs (up to 20 pages per parse request, using supported English/Indic OCR language codes).
 6. Mayura and Sarvam Translate for English and India’s 22 scheduled languages, with automatic long-text chunking (1,000 characters per Mayura request; 2,000 per Sarvam Translate request).
-7. Saaras v4 short voice-clip transcription (REST is for clips up to 30 seconds).
+7. Saaras v4 short voice-question transcription (REST is for clips up to 30 seconds); Sarvam Dictate Jobs handles uploaded audio/video recordings up to 1 hour.
 8. Bulbul v4 Flash text-to-speech for English, Hindi and Punjabi (up to 2,500 characters per REST request).
 9. Reading minutes, completed-book counter and saved-book favourites stored locally in the user's browser.
 
@@ -88,7 +88,7 @@ Open `http://127.0.0.1:5000` and check `http://127.0.0.1:5000/api/health`.
 6. Generate a quiz and check the answers.
 7. Try translation using any supported Indian language. Paste a long passage; BookBuddy automatically splits it into provider-sized sections and shows progress.
 8. Try Listen with Bulbul using English, Hindi or Punjabi (up to 2,400 characters in this app).
-9. Upload a short voice clip (30 seconds or less) for Saaras transcription.
+9. Upload an audio or video recording up to 60 minutes for Sarvam Dictate Jobs; the optional translation selector uses the separate translation API.
 10. For a scanned printed PDF, choose the PDF under Scanned PDF OCR and use Sarvam Vision. Keep the file to 20 pages or fewer; Sarvam's API credit usage applies.
 
 ## 3. GitHub: replace old project files but keep your repo history
@@ -139,7 +139,8 @@ The free hosting tier may spin down when idle and may have resource/time limits.
 |---|---|---|
 | Sarvam 105B | Summary, Q&A, quiz | V2 Chat Completions |
 | Mayura / Sarvam Translate | Text translation | English + 22 scheduled Indian languages; long passages split into API-safe sections |
-| Saaras v4 | Voice question transcription | REST clips up to 30 seconds |
+| Saaras v4 | Short voice-question transcription | REST clips up to 30 seconds |
+| Sarvam Dictate Jobs | Long audio/video voice-note transcription | Up to 1 hour per job; about 100 MB gateway limit |
 | Bulbul v4 Flash | Read summaries aloud | English, Hindi, Punjabi; 2,500 chars/request |
 | Sarvam Vision / Document AI | Parse scanned PDFs | Printed-document parse flow; English/Indic language codes |
 
@@ -172,3 +173,41 @@ Book discovery is provided by Open Library and Gutendex, not by Sarvam.
 **Team:** PageForge AI  
 **Track:** Read More Books  
 **Builder:** Solo participant
+
+
+## Additional Sarvam integrations
+
+- **Bulbul v4 Flash:** speech output is enabled for all 11 supported languages. Assamese and Urdu are intentionally not listed for Bulbul TTS.
+- **Dictate:** short voice-note cleanup (`/api/dictate`), including Assamese and Urdu language detection/support.
+- **EmbeddingGemma 2:** semantic passage retrieval is used in Ask BookBuddy for longer chapters; vectors are generated on demand and are not persisted.
+- **Document Translation:** upload supported office/PDF/text files, poll the asynchronous translation job, and export completed target languages.
+- **Voice Agents:** create and deploy an agent in Sarvam Indus, copy its official widget embed snippet, and set that complete snippet as `SARVAM_VOICE_AGENT_EMBED_CODE` in the server environment. The app does not invent an agent ID or expose the API key to the browser.
+
+All Sarvam API keys must remain server-side in `.env` or the hosting environment. Never commit `.env`.
+
+## Lexora AI — Sarvam Voice Agents
+
+BookBuddy includes a browser voice-session panel for the Sarvam Voice Agent `BookBuddy-edad76be-e650`. It uses Sarvam's `@sarvam/voice-agents-sdk` browser client and a same-origin Flask proxy so the Voice Agents API key is never placed in frontend JavaScript.
+
+Configure these variables in your local `.env` file or hosting environment:
+
+```env
+# Keep the existing SARVAM_API_KEY unchanged. This is a separate Voice Agents key.
+SARVAM_VOICE_AGENT_API_KEY=your_voice_agents_api_key_here
+SARVAM_VOICE_AGENT_ID=BookBuddy-edad76be-e650
+SARVAM_VOICE_AGENT_ORG_ID=01a2a20e-ba6e-7e98-bf5b-aef756e7d378
+SARVAM_VOICE_AGENT_WORKSPACE_ID=01a2a20e-ba72-7a99-bb46-b85b70f2736e
+```
+
+Restart/redeploy the Flask app after setting the variables. Open BookBuddy over HTTPS (or `localhost` during development), visit **Voice & languages**, and select **Start voice conversation**. Allow microphone access. The agent must have a committed version in Sarvam Indus. The browser SDK is loaded from the published ESM package at runtime, so an internet connection is required. The Flask proxy forwards SDK API requests to `https://apps.sarvam.ai/api` with the server-side `X-API-Key` header.
+
+The existing `SARVAM_API_KEY` continues to serve BookBuddy's speech, translation and chat endpoints; do not replace it with the Voice Agents key. This browser integration provides live website voice conversations. Actual inbound/outbound phone calling requires a separate telephony deployment in Sarvam Indus.
+
+
+## Account access and Dictate update
+
+BookBuddy now includes local email/password registration and sign-in. User accounts are stored in a local SQLite database (`bookbuddy_users.sqlite3`). Set `BOOKBUDDY_SECRET_KEY` in the server environment to a stable random secret for persistent sessions. Do not commit `.env` or real API keys.
+
+Sarvam Dictate Jobs accepts audio or short video uploads, extracts and normalizes the audio server-side, and enforces a 30-second clip limit. Supported upload examples: MP3, WAV, M4A, MP4, MOV and WebM. A video must contain an audio track.
+
+No subscription, payment, billing, or premium-tier UI is included. Existing API integrations remain configured through your private environment variables.

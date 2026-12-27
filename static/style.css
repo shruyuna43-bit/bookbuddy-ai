@@ -111,3 +111,29 @@ body{background:radial-gradient(ellipse at 76% 5%,rgba(92,64,185,.22),transparen
 .toast{background:#1d2944;color:#fff;border:1px solid var(--line)}
 .hidden{display:none!important}
 @media(max-width:900px){.sidebar{background:rgba(10,16,31,.97)}.main-content{padding-left:18px;padding-right:18px}}
+
+/* Lexora AI — Sarvam Voice Agents browser conversation */
+.lexora-agent{margin-top:16px;padding:18px;border:1px solid rgba(167,139,250,.28);border-radius:16px;background:linear-gradient(145deg,rgba(39,31,75,.55),rgba(12,28,48,.65))}
+.lexora-agent-copy strong{display:block;color:#f5f3ff;font-size:16px;margin-bottom:6px}.lexora-agent-copy p{margin:0 0 14px;color:#b9c6df;font-size:13px;line-height:1.65}
+.lexora-controls{display:flex;gap:9px;flex-wrap:wrap}.lexora-controls .button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.lexora-status{margin:12px 0;color:#c7baff;font-size:12px;line-height:1.6}.lexora-transcript{max-height:230px;overflow:auto;padding:10px 13px;border:1px solid rgba(151,170,220,.18);border-radius:12px;background:rgba(5,10,22,.45);min-height:28px}
+.lexora-line{font-size:13px;line-height:1.65;margin:7px 0;color:#e8edff}.lexora-line strong{color:#c4b5fd}.lexora-user strong{color:#7dd3fc}
+
+
+/* Dictate upload studio */
+.dictate-dropzone{display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px 0;padding:24px 18px;border:1.5px dashed #a9a2d2;border-radius:18px;background:linear-gradient(135deg,rgba(129,111,210,.09),rgba(108,190,169,.08));text-align:center;transition:.2s ease}
+.dictate-dropzone.drag-over{border-color:#6b59c9;background:rgba(129,111,210,.16);transform:translateY(-2px)}
+.dictate-drop-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:#e9e4ff;color:#5745a5;font-size:25px}
+.dictate-dropzone strong{font-size:15px}.dictate-dropzone span,.dictate-dropzone small,.dictate-file-name{color:var(--muted,#77758a);font-size:12px}.dictate-file-name{max-width:100%;overflow-wrap:anywhere}.dictate-dropzone .upload-button{cursor:pointer}.dictate-dropzone .upload-button.is-busy{opacity:.65;pointer-events:none}
+.signed-in{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted,#77758a);font-size:12px}.logout-button{padding:8px 12px;font-size:12px}
+
+/* Layout stability patch: keep the tool cards inside the content grid. */
+.voice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:16px;width:100%;min-width:0}
+.voice-grid>.panel{min-width:0;max-width:100%}
+.voice-grid>.panel:nth-child(3){grid-column:1/-1}
+.voice-grid input,.voice-grid select,.voice-grid textarea,.voice-grid .lexora-agent,.voice-grid .voice-agent-widget{max-width:100%;min-width:0}
+.voice-grid select[multiple]{width:100%}
+.lexora-agent{width:100%;overflow:hidden;overflow-wrap:anywhere}
+.lexora-transcript{overflow-wrap:anywhere;word-break:break-word}
+html,body{max-width:100%;overflow-x:hidden}
+@media(max-width:820px){.voice-grid{grid-template-columns:minmax(0,1fr)}.voice-grid>.panel:nth-child(3){grid-column:auto}}
