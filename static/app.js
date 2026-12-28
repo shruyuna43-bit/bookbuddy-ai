@@ -38,6 +38,92 @@ function chapterPayload() {
   return {title: chapterTitle.value.trim() || 'Untitled chapter', chapter_text: chapterText.value.trim(), language: languageSelect.value};
 }
 
+// Token Factory: select a Sarvam-hosted OpenAI-compatible model for a reading task.
+$('factoryRun').addEventListener('click', async () => {
+  const button = $('factoryRun');
+  const prompt = $('factoryPrompt').value.trim();
+  if (!prompt) { setMessage('factoryMessage', 'Write a task or question first.'); return; }
+  setMessage('factoryMessage'); $('factoryResult').classList.add('hidden'); setBusy(button, true, 'Running model…');
+  try {
+    const data = await postJSON('/api/token-factory/chat', {...chapterPayload(), prompt, model: $('factoryModel').value});
+    $('factoryAnswer').textContent = data.answer;
+    $('factoryResult').classList.remove('hidden');
+    const usage = data.usage?.total_tokens ? ` · ${data.usage.total_tokens} tokens` : '';
+    setMessage('factoryMessage', `Completed with ${data.model}${usage}.`, 'success');
+  } catch (error) { setMessage('factoryMessage', error.message); }
+  finally { setBusy(button, false); }
+});
+
+// Prism returns typed answers and probabilities rather than generated prose.
+$('prismRun').addEventListener('click', async () => {
+  const button = $('prismRun'); setMessage('prismMessage'); $('prismResult').classList.add('hidden');
+  setBusy(button, true, 'Evaluating passage…');
+  try {
+    const data = await postJSON('/api/prism/evaluate', chapterPayload());
+    const answers = data.answers || {};
+    const pct = value => `${(Number(value || 0) * 100).toFixed(1)}%`;
+    const difficulty = answers.difficulty || {};
+    const topic = answers.topic || {};
+    const learning = answers.has_learning_value || {};
+    const topicNames = {fiction:'Fiction', personal_growth:'Personal growth', science_technology:'Science & technology', history_society:'History & society', education:'Education', other:'Other / mixed'};
+    const lines = [
+      `Reading difficulty: ${difficulty.legend?.[String(Math.round(Number(difficulty.score || 0)))] || 'Not available'} (score ${Number(difficulty.score || 0).toFixed(2)}/4)`,
+      `Main topic: ${topicNames[topic.choice] || topic.choice || 'Not available'} (${pct(topic.probabilities?.[topic.choice])} probability)`,
+      `Contains a clear learning point: ${Number(learning.noul || 0) >= 0.5 ? 'Likely yes' : 'Likely no'} (${pct(learning.noul)} probability)`
+    ];
+    $('prismAnswer').textContent = lines.join('\n');
+    $('prismResult').classList.remove('hidden');
+    setMessage('prismMessage', 'Prism evaluation completed. Probabilities are estimates, not guarantees.', 'success');
+  } catch (error) { setMessage('prismMessage', error.message); }
+  finally { setBusy(button, false); }
+});
+
+// Cowork handoff: create a portable, grounded brief to paste into Sarvam Cowork.
+$('coworkPrepare').addEventListener('click', () => {
+  const payload = chapterPayload();
+  if (payload.chapter_text.length < 40) { setMessage('coworkMessage', 'Add your reading material in the Reading Desk first.'); return; }
+  const goal = $('coworkGoal').value.trim() || 'Create a useful study pack from the supplied chapter.';
+  const brief = `BOOKBUDDY AI — COWORK TASK BRIEF\n\nTASK\n${goal}\n\nPROJECT CONTEXT\nBook title/chapter: ${payload.title}\nPreferred response language: ${payload.language}\n\nSOURCE MATERIAL\nUse only the chapter text below as the factual source. Do not invent quotations, events, characters or facts. Clearly label any inference and identify information missing from the source.\n\n${payload.chapter_text.slice(0, 24000)}\n\nQUALITY CHECK\nBefore finishing, verify that every factual claim is supported by the supplied source. Organise the result with clear headings and make it useful to a student.`;
+  $('coworkBrief').value = brief;
+  $('coworkBrief').classList.remove('hidden');
+  $('coworkCopy').disabled = false;
+  setMessage('coworkMessage', 'Task brief prepared. Copy it into your Sarvam Cowork chat.', 'success');
+});
+$('coworkCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('coworkBrief').value); setMessage('coworkMessage', 'Task brief copied. Paste it into Sarvam Cowork.', 'success'); }
+  catch (_) { $('coworkBrief').focus(); $('coworkBrief').select(); setMessage('coworkMessage', 'Select and copy the task brief manually.'); }
+});
+
+// Content Studio Instant Voice Cloning (beta). Consent is required before upload.
+$('cloneCreate').addEventListener('click', async () => {
+  const file = $('cloneReferenceFile').files?.[0];
+  if (!file) { setMessage('cloneMessage', 'Choose a short reference audio recording.'); return; }
+  if (!$('cloneConsent').checked) { setMessage('cloneMessage', 'Confirm voice ownership or explicit permission before continuing.'); return; }
+  const form = new FormData();
+  form.append('file', file); form.append('name', $('cloneName').value.trim());
+  form.append('language', $('cloneReferenceLanguage').value); form.append('consent', 'true');
+  const button = $('cloneCreate'); setMessage('cloneMessage'); setBusy(button, true, 'Creating voice…');
+  try {
+    const response = await fetch('/api/voice-clone/create', {method:'POST', body:form});
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
+    $('cloneVoiceId').value = data.voice_id;
+    setMessage('cloneMessage', `Voice created: ${data.voice_id}`, 'success');
+  } catch (error) { setMessage('cloneMessage', error.message); }
+  finally { setBusy(button, false); }
+});
+$('cloneSpeak').addEventListener('click', async () => {
+  const button = $('cloneSpeak'); setMessage('cloneSpeakMessage'); $('cloneAudio').classList.add('hidden');
+  setBusy(button, true, 'Generating narration…');
+  try {
+    const data = await postJSON('/api/voice-clone/speak', {voice_id:$('cloneVoiceId').value.trim(), text:$('cloneText').value.trim(), language_code:$('cloneOutputLanguage').value});
+    $('cloneAudio').src = `data:${data.mime_type || 'audio/wav'};base64,${data.audio}`;
+    $('cloneAudio').classList.remove('hidden');
+    setMessage('cloneSpeakMessage', 'Your cloned narration is ready. Press play to listen.', 'success');
+  } catch (error) { setMessage('cloneSpeakMessage', error.message); }
+  finally { setBusy(button, false); }
+});
+
 // Chapter upload: ordinary text PDFs/TXT use local extraction. Scanned PDFs use Sarvam Vision below.
 chapterText.addEventListener('input', () => $('charCount').textContent = `${chapterText.value.length.toLocaleString()} characters`);
 $('chapterFile').addEventListener('change', async (event) => {

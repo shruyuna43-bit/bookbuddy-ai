@@ -456,6 +456,75 @@ def summarize():
         return jsonify(error=str(exc)), exc.status_code
 
 
+@app.post("/api/token-factory/chat")
+def token_factory_chat():
+    """Run a reading task on a selected OpenAI-compatible Token Factory model."""
+    try:
+        data = request.get_json(silent=True) or {}
+        model = str(data.get("model") or "sarvam-105b").strip()
+        allowed_models = {
+            "sarvam-105b", "sarvam-105b-conversations", "glm5.3", "glm5.3-flash",
+            "gemma4", "deepseekv4.1-flash-1017", "deepseekv4.1-flash-1214",
+            "qwen38-27b", "kimi-k3.1-pro", "deepseekv4-pro",
+        }
+        if model not in allowed_models:
+            raise AppInputError("Choose a supported Token Factory model from the list.")
+        prompt = str(data.get("prompt") or "").strip()
+        if len(prompt) < 3:
+            raise AppInputError("Enter a reading task or question.")
+        title = str(data.get("title") or "BookBuddy reading task").strip()[:140]
+        context = str(data.get("chapter_text") or "").strip()[:90000]
+        language = validate_language(data.get("language"))
+        messages = [
+            {"role": "system", "content": (
+                "You are BookBuddy AI, a careful reading companion. Use the supplied chapter as evidence. "
+                "If the answer is not in the chapter, say so. Do not invent quotations, plot details or facts. "
+                f"Respond in {LANGUAGES[language]['chat']} and format clearly for a student."
+            )},
+            {"role": "user", "content": f"Task: {prompt}\n\nChapter title: {title}\n\nChapter context:\n{context or '[No chapter supplied]'}"},
+        ]
+        body = sarvam_post("/v2/chat/completions", {
+            "model": model, "messages": messages, "temperature": 0.2, "max_tokens": 1200,
+        })
+        choices = body.get("choices") or []
+        message = (choices[0].get("message") or {}) if choices else {}
+        answer = message.get("content")
+        if isinstance(answer, list):
+            answer = "\n".join(x.get("text", "") for x in answer if isinstance(x, dict))
+        if not isinstance(answer, str) or not answer.strip():
+            raise SarvamError("The selected model returned no readable answer. Try another model.")
+        return jsonify(answer=answer.strip(), model=model, usage=body.get("usage", {}))
+    except AppInputError as exc:
+        return jsonify(error=str(exc)), 400
+    except SarvamError as exc:
+        return jsonify(error=str(exc)), exc.status_code
+
+
+@app.post("/api/prism/evaluate")
+def prism_evaluate():
+    """Use Sarvam Prism's typed Decisions API to score reading material."""
+    try:
+        data = request.get_json(silent=True) or {}
+        title = str(data.get("title") or "Untitled chapter").strip()[:140]
+        chapter = str(data.get("chapter_text") or "").strip()
+        if len(chapter) < 40:
+            raise AppInputError("Add at least 40 characters of chapter text in the Reading Desk first.")
+        state = {"title": title, "chapter_excerpt": chapter[:18000]}
+        body = sarvam_post("/v2/systemone", {
+            "model": "sarvam-prism", "state": state,
+            "questions": {
+                "difficulty": {"type": "score", "instructions": "How difficult is this passage for a typical secondary-school reader?", "criteria": ["Beginner", "Accessible", "Moderate", "Advanced", "Very advanced"]},
+                "topic": {"type": "choice", "instructions": "Which category best describes the main subject of this passage?", "criteria": {"fiction": "Narrative fiction, story or novel", "personal_growth": "Personal growth, habits or motivation", "science_technology": "Science, technology or mathematics", "history_society": "History, culture or society", "education": "Academic learning or practical instruction", "other": "Another subject or mixed topics"}},
+                "has_learning_value": {"type": "noul", "instructions": "Does this passage contain a clear idea, explanation or lesson that a reader can learn from?", "criteria": {"true": "It contains at least one identifiable idea or learning point", "false": "It contains no clear learning point"}},
+            },
+        }, timeout=(15, 75))
+        return jsonify(model="sarvam-prism", answers=body.get("answers", {}), usage=body.get("usage", {}))
+    except AppInputError as exc:
+        return jsonify(error=str(exc)), 400
+    except SarvamError as exc:
+        return jsonify(error=str(exc)), exc.status_code
+
+
 @app.post("/api/ask")
 def ask():
     try:
@@ -911,6 +980,166 @@ def document_translation_exports(job_id):
         return jsonify(error=str(exc)), exc.status_code
 
 
+@app.post("/api/voice-clone/create")
+def voice_clone_create():
+    """Create a reusable Content Studio voice clone after explicit user consent."""
+    uploaded = request.files.get("file")
+    name = str(request.form.get("name") or "BookBuddy narrator").strip()[:80]
+    language = str(request.form.get("language") or "en-IN").strip()
+    consent = request.form.get("consent") == "true"
+    allowed_languages = {"en-IN", "hi-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN", "as-IN"}
+    if not uploaded or not uploaded.filename:
+        return jsonify(error="Choose a 10–15 second reference voice recording."), 400
+    if not consent:
+        return jsonify(error="Confirm that you own the voice or have explicit permission to clone it."), 400
+    if language not in allowed_languages:
+        return jsonify(error="Choose a supported voice-reference language."), 400
+    raw = uploaded.read()
+    if len(raw) > 50 * 1024 * 1024:
+        return jsonify(error="Reference recording must be smaller than 50 MB."), 400
+    if not raw:
+        return jsonify(error="The reference recording is empty."), 400
+    key = api_key()
+    if not key:
+        return jsonify(error="SARVAM_API_KEY is not configured."), 503
+    try:
+        response = requests.post(f"{SARVAM_BASE}/voices/create",
+            headers={"api-subscription-key": key},
+            data={"name": name, "language": language},
+            files={"file": (Path(uploaded.filename).name, io.BytesIO(raw), uploaded.mimetype or "audio/wav")},
+            timeout=(20, 180))
+        try: body = response.json()
+        except ValueError: body = {}
+        if not response.ok:
+            detail = body.get("message") or body.get("error") or f"Sarvam returned HTTP {response.status_code}."
+            return jsonify(error=str(detail)[:350]), response.status_code if response.status_code < 500 else 502
+        data = body.get("data", body)
+        voice_id = data.get("voice_id") or data.get("id")
+        if not voice_id:
+            return jsonify(error="Sarvam did not return a voice ID."), 502
+        return jsonify(voice_id=voice_id, reference_text=data.get("reference_text", ""), name=name)
+    except requests.RequestException as exc:
+        return jsonify(error=f"Could not create the voice clone: {str(exc)[:250]}"), 502
+
+
+
+@app.post("/api/voice-clone/speak")
+def voice_clone_speak():
+    data = request.get_json(silent=True) or {}
+    voice_id = str(data.get("voice_id") or "").strip()
+    text = str(data.get("text") or "").strip()
+    language_code = str(data.get("language_code") or "en-IN").strip()
+
+    allowed_languages = {
+        "en-IN", "hi-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN",
+        "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN", "as-IN"
+    }
+
+    if not voice_id or len(voice_id) > 200:
+        return jsonify(error="Create or enter a valid saved voice ID."), 400
+
+    if not text or len(text) > 1000:
+        return jsonify(error="Enter narration text (up to 1,000 characters)."), 400
+
+    if language_code not in allowed_languages:
+        return jsonify(error="Choose a supported output language."), 400
+
+    try:
+        key = api_key()
+        if not key:
+            raise SarvamError("SARVAM_API_KEY is not configured.", 503)
+
+        # Translate English narration into the selected output language.
+        narration_text = text
+        translation_model = None
+
+        if language_code != "en-IN":
+            source_language = "en-IN"
+            model = (
+                "mayura:v1"
+                if source_language in MAYURA_CODES
+                and language_code in MAYURA_CODES
+                else "sarvam-translate:v1"
+            )
+
+            chunk_limit = 950 if model == "mayura:v1" else 1900
+
+            if len(text) > chunk_limit:
+                raise SarvamError(
+                    f"Text exceeds the {chunk_limit}-character translation limit for {model}.",
+                    400
+                )
+
+            translated = sarvam_post("/translate", {
+                "input": text,
+                "source_language_code": source_language,
+                "target_language_code": language_code,
+                "model": model,
+                **(
+                    {
+                        "mode": "modern-colloquial",
+                        "output_script": "fully-native"
+                    }
+                    if model == "mayura:v1"
+                    else {}
+                ),
+            })
+
+            narration_text = str(
+                translated.get("translated_text") or ""
+            ).strip()
+
+            if not narration_text:
+                raise SarvamError("Sarvam translation returned empty text.")
+
+            translation_model = model
+
+        # Generate cloned speech using the translated narration.
+        response = requests.post(
+            f"{SARVAM_BASE}/voices/clone",
+            headers={"api-subscription-key": key},
+            files={
+                "voice_id": (None, voice_id),
+                "text": (None, narration_text),
+                "language_code": (None, language_code),
+            },
+            timeout=(15, 120),
+        )
+
+        try:
+            body = response.json()
+        except ValueError:
+            body = {}
+
+        if not response.ok:
+            detail = (
+                body.get("message")
+                or body.get("error")
+                or f"Sarvam returned HTTP {response.status_code}."
+            )
+            raise SarvamError(str(detail)[:350], response.status_code)
+
+        audio = body.get("audio_b64") or body.get("audio")
+
+        if not audio:
+            raise SarvamError("Sarvam returned no audio.")
+
+        return jsonify(
+            audio=audio,
+            mime_type="audio/wav",
+            request_id=body.get("request_id"),
+            narration_text=narration_text,
+            translated=(language_code != "en-IN"),
+            translation_model=translation_model
+        )
+
+    except SarvamError as exc:
+        return jsonify(error=str(exc)), exc.status_code
+
+    except requests.RequestException as exc:
+        return jsonify(
+            error=f"Could not generate narration: {str(exc)[:250]}"
+        ), 502
 @app.post("/api/dubbing")
 def dubbing_create():
     uploaded = request.files.get("file")

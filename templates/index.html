@@ -21,6 +21,7 @@
       <a class="nav-link" href="#reading"><span>✎</span> Reading desk</a>
       <a class="nav-link" href="#ask"><span>✦</span> Ask BookBuddy</a>
       <a class="nav-link" href="#quiz"><span>☷</span> Smart quiz</a>
+      <a class="nav-link" href="#ai-lab"><span>✧</span> AI model lab</a>
       <a class="nav-link" href="#voice"><span>♫</span> Voice & languages</a>
       <a class="nav-link" href="#progress"><span>◷</span> My progress</a>
     </nav>
@@ -118,6 +119,29 @@
       <div class="quiz-score" id="quizScore"></div></div><div class="inline-message" id="quizMessage"></div>
     </section>
 
+    <section class="section-heading compact-heading" id="ai-lab"><div><div class="eyebrow">MORE INTELLIGENCE FOR EVERY PAGE</div><h2>Explore the AI model lab.</h2><p class="section-subtitle">Switch Token Factory models, evaluate a passage with Prism and prepare repeatable reading work for Cowork.</p></div></section>
+    <section class="voice-grid ai-lab-grid">
+      <article class="panel"><div class="panel-heading"><div class="panel-icon violet-icon">⌘</div><div><h3>Token Factory model switcher</h3><p>Try Sarvam and open-weight models through Sarvam's OpenAI-compatible API.</p></div></div>
+        <label class="field-label" for="factoryModel">MODEL</label>
+        <select id="factoryModel" class="select-input"><option value="sarvam-105b">Sarvam 105B · Indic reasoning</option><option value="glm5.3">GLM 5.3 · coding and agents</option><option value="glm5.3-flash">GLM 5.3 Flash · fast reasoning</option><option value="gemma4">Gemma 4 31B · multimodal</option><option value="deepseekv4.1-flash-1017">DeepSeek V4.1 Flash 1017</option><option value="deepseekv4.1-flash-1214">DeepSeek V4.1 Flash 1214</option><option value="qwen38-27b">Qwen 3.8 27B</option><option value="sarvam-105b-conversations">Sarvam 105B Conversations</option><option value="deepseekv4-pro">DeepSeek V4 Pro · provisioned access</option><option value="kimi-k3.1-pro">Kimi K3.1 Pro · provisioned access</option></select>
+        <label class="field-label" for="factoryPrompt">READING TASK</label><textarea id="factoryPrompt" class="chapter-input short-text" placeholder="Compare the main character's decisions and explain what readers can learn…"></textarea>
+        <button class="button button-primary" id="factoryRun">Run with selected model ↗</button><div class="inline-message" id="factoryMessage"></div><div class="answer-box hidden" id="factoryResult"><div class="answer-label">MODEL RESPONSE</div><div class="ai-text" id="factoryAnswer"></div></div>
+        <p class="language-caveat">All models use the same Sarvam API key and credit balance. Some provisioned models require organisation access; model availability is confirmed by Sarvam.</p>
+      </article>
+      <article class="panel"><div class="panel-heading"><div class="panel-icon peach-icon">◈</div><div><h3>Sarvam Prism · Reading evaluator</h3><p>Get typed decisions and probabilities instead of generated prose.</p></div></div>
+        <p class="voice-feature">Prism evaluates the supplied passage for reading difficulty, its main topic and whether it contains a clear learning point.</p>
+        <button class="button button-primary" id="prismRun">Evaluate current chapter ✦</button><div class="inline-message" id="prismMessage"></div><div class="answer-box hidden" id="prismResult"><div class="answer-label">PRISM DECISION RESULTS</div><div id="prismAnswer" class="ai-text"></div></div>
+        <p class="language-caveat">Prism returns probabilities, not a factual guarantee. Treat the result as an assistive signal, not an authoritative grade.</p>
+      </article>
+      <article class="panel"><div class="panel-heading"><div class="panel-icon mint-icon">✧</div><div><h3>Cowork · Reading task handoff</h3><p>Prepare a structured task brief for Sarvam Cowork's agent workspace.</p></div></div>
+        <label class="field-label" for="coworkGoal">WHAT SHOULD THE AGENT DO?</label><textarea id="coworkGoal" class="chapter-input short-text">Create a student-friendly reading study pack with a chapter overview, key concepts, glossary, discussion questions and a 5-question revision plan. Ground every point in the supplied text and identify anything the text does not explain.</textarea>
+        <button class="button button-primary" id="coworkPrepare">Prepare Cowork task brief</button><div class="inline-message" id="coworkMessage"></div>
+        <textarea id="coworkBrief" class="chapter-input short-text hidden" readonly aria-label="Prepared Cowork task brief"></textarea>
+        <div class="progress-actions"><button class="button button-soft" id="coworkCopy" disabled>Copy task brief</button><a class="button button-outline" href="https://docs.sarvam.ai/cowork/build/chat" target="_blank" rel="noopener">Cowork guide ↗</a></div>
+        <p class="language-caveat">This creates a ready-to-paste handoff brief. It does not claim to deploy or call a Cowork agent directly from BookBuddy; use the Cowork workspace to run it.</p>
+      </article>
+    </section>
+
     <section class="section-heading compact-heading" id="voice"><div><div class="eyebrow">READ, SPEAK AND LISTEN</div><h2>Voice & language tools.</h2><p class="section-subtitle">Use Sarvam translation, speech recognition and natural voice output.</p></div></section>
     <section class="voice-grid">
       <article class="panel"><div class="panel-heading"><div class="panel-icon lavender-icon">文</div><div><h3>Translate a passage</h3><p>Translate between English and India’s scheduled languages.</p></div></div>
@@ -151,13 +175,27 @@
         <button class="button button-primary" id="docTranslateButton">Translate document</button><div id="docTranslateMessage" class="inline-message"></div><div id="docTranslateDownloads"></div>
       </article>
       <article class="panel">
-        <div class="panel-heading"><div class="panel-icon peach-icon">♫</div><div><h3>Content dubbing</h3><p>Dub a video or audio file into Indian languages, with voice identity preservation.</p></div></div>
+        <div class="panel-heading"><div class="panel-icon peach-icon">♫</div><div><h3>Content Studio · Dubbing</h3><p>Dub audio or video into Indian languages with speaker-voice preservation and export options.</p></div></div>
+        <p class="language-caveat">Content Studio's Dubbing API is already connected below. Only submit recordings you own or have permission to translate and voice-clone.</p>
         <label class="field-label" for="dubFile">AUDIO OR VIDEO</label><input id="dubFile" type="file" accept="audio/*,video/*">
         <label class="field-label" for="dubSource">SOURCE LANGUAGE</label><select id="dubSource" class="select-input"><option value="auto">Auto-detect</option><option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="pa-IN">Punjabi</option><option value="bn-IN">Bengali</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="od-IN">Odia</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option></select>
         <label class="field-label" for="dubTargets">DUB INTO (1–12)</label><select id="dubTargets" class="select-input" multiple size="6"><option value="hi-IN">Hindi</option><option value="pa-IN">Punjabi</option><option value="bn-IN">Bengali</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="od-IN">Odia</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="as-IN">Assamese</option><option value="en-IN">English</option></select>
         <label class="check-row"><input type="checkbox" id="dubRights"> I have permission to use and dub every speaker’s voice in this media.</label>
         <button class="button button-primary" id="dubButton">Start dubbing job</button><div id="dubMessage" class="inline-message"></div><div id="dubDownloads" class="translation-result hidden"></div>
         <p class="language-caveat">Dubbing runs as an asynchronous media-processing job. Upload only media and voices you have permission to use.</p>
+      </article>
+      <article class="panel">
+        <div class="panel-heading"><div class="panel-icon mint-icon">◉</div><div><h3>Content Studio · Instant voice cloning</h3><p>Create a reusable narrator voice and generate chapter audio.</p></div></div>
+        <label class="field-label" for="cloneName">VOICE NAME</label><input id="cloneName" class="text-input" maxlength="80" value="My BookBuddy narrator" placeholder="Name this voice">
+        <label class="field-label" for="cloneReferenceLanguage">REFERENCE RECORDING LANGUAGE</label><select id="cloneReferenceLanguage" class="select-input"><option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="pa-IN">Punjabi</option><option value="bn-IN">Bengali</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="od-IN">Odia</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="as-IN">Assamese</option></select>
+        <label class="field-label" for="cloneReferenceFile">REFERENCE AUDIO · 10–15 SECONDS</label><input id="cloneReferenceFile" type="file" accept="audio/*">
+        <label class="check-row"><input type="checkbox" id="cloneConsent"> I own this voice or have explicit permission to clone, process and use it.</label>
+        <button class="button button-primary" id="cloneCreate">Create saved voice</button><div class="inline-message" id="cloneMessage"></div>
+        <label class="field-label" for="cloneVoiceId">SAVED VOICE ID</label><input id="cloneVoiceId" class="text-input" placeholder="Generated after voice creation">
+        <label class="field-label" for="cloneText">NARRATION TEXT · UP TO 1,000 CHARACTERS</label><textarea id="cloneText" class="chapter-input short-text" maxlength="1000" placeholder="Paste a short chapter introduction to narrate…"></textarea>
+        <label class="field-label" for="cloneOutputLanguage">OUTPUT LANGUAGE</label><select id="cloneOutputLanguage" class="select-input"><option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="pa-IN">Punjabi</option><option value="bn-IN">Bengali</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="od-IN">Odia</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="as-IN">Assamese</option></select>
+        <button class="button button-primary" id="cloneSpeak">Generate cloned narration</button><div class="inline-message" id="cloneSpeakMessage"></div><audio id="cloneAudio" class="hidden" controls></audio>
+        <p class="language-caveat">Instant Voice Cloning is beta. Use a clean 10–15 second clip. Voice cloning requires consent and the relevant account capability; output is billed by generated characters.</p>
       </article>
       <article class="panel">
         <div class="panel-heading"><div class="panel-icon violet-icon">✦</div><div><h3>BookBuddy Voice Agent</h3><p>Conversational voice reading assistant, powered by Sarvam Voice Agents.</p></div></div>

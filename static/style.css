@@ -137,3 +137,10 @@ body{background:radial-gradient(ellipse at 76% 5%,rgba(92,64,185,.22),transparen
 .lexora-transcript{overflow-wrap:anywhere;word-break:break-word}
 html,body{max-width:100%;overflow-x:hidden}
 @media(max-width:820px){.voice-grid{grid-template-columns:minmax(0,1fr)}.voice-grid>.panel:nth-child(3){grid-column:auto}}
+
+/* Token Factory, Prism and Cowork extension panels */
+.ai-lab-grid { align-items: stretch; }
+.ai-lab-grid > .panel { min-width: 0; }
+#factoryAnswer, #prismAnswer { white-space: pre-wrap; overflow-wrap: anywhere; }
+#coworkBrief { min-height: 190px; margin-top: 14px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; line-height: 1.55; }
+#coworkCopy:disabled { opacity: .45; cursor: not-allowed; }
