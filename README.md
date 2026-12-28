@@ -2,36 +2,46 @@
 
 **Discover books. Understand ideas. Learn in your language.**
 
+[![Live Website](https://img.shields.io/badge/Live%20Website-Visit%20BookBuddy-0A7B63?style=for-the-badge)](https://bookbuddy-ai.onrender.com/)
+[![GitHub Repository](https://img.shields.io/badge/GitHub-View%20Source-181717?style=for-the-badge&logo=github)](https://github.com/shruyuna43-bit/bookbuddy-ai)
+
+**Live Demo:** https://bookbuddy-ai.onrender.com/  
+**Source Code:** https://github.com/shruyuna43-bit/bookbuddy-ai
+
 BookBuddy AI is an AI-powered reading companion built with **Python, Flask and Sarvam AI**. It brings book discovery, multilingual reading assistance, intelligent study tools, speech technologies and AI-powered workflows together in one application.
 
 Designed for the **Read More Books** track of the Sarvam AI Year-End Hackathon, BookBuddy AI explores how advanced language models and Indic AI technologies can make reading and learning more accessible.
 
 The platform combines book discovery through Open Library and Project Gutenberg with Sarvam-powered summaries, contextual question answering, quizzes, translation, speech processing, document intelligence, voice experiences and more.
 
-**Project:** BookBuddy AI  
-**Team:** PageForge AI  
-**Participation:** Solo project  
-**Track:** Read More Books  
-**Backend:** Python, Flask  
-**Frontend:** HTML, CSS, JavaScript  
-**AI Platform:** Sarvam AI
+| Project detail | Information |
+|---|---|
+| Project | BookBuddy AI |
+| Team | PageForge AI |
+| Participation | Solo project |
+| Track | Read More Books |
+| Backend | Python, Flask |
+| Frontend | HTML, CSS, JavaScript |
+| AI Platform | Sarvam AI |
+| Live Website | [bookbuddy-ai.onrender.com](https://bookbuddy-ai.onrender.com/) |
+| GitHub Repository | [shruyuna43-bit/bookbuddy-ai](https://github.com/shruyuna43-bit/bookbuddy-ai) |
 
 ---
 
 ## Contents
 
 - [Overview](#overview)
-- [Key capabilities](#key-capabilities)
-- [Sarvam AI integrations](#sarvam-ai-integrations)
-- [AI workflows and implementation](#ai-workflows-and-implementation)
-- [Repository structure](#repository-structure)
-- [Getting started](#getting-started)
-- [Environment configuration](#environment-configuration)
-- [Running the application](#running-the-application)
+- [Key Capabilities](#key-capabilities)
+- [Sarvam AI Integrations](#sarvam-ai-integrations)
+- [AI Workflows and Implementation](#ai-workflows-and-implementation)
+- [Repository Structure](#repository-structure)
+- [Getting Started](#getting-started)
+- [Environment Configuration](#environment-configuration)
+- [Running the Application](#running-the-application)
 - [Deployment](#deployment)
-- [API and technical reference](#api-and-technical-reference)
-- [Language support and limitations](#language-support-and-limitations)
-- [Security and responsible usage](#security-and-responsible-usage)
+- [API and Technical Reference](#api-and-technical-reference)
+- [Language Support and Limitations](#language-support-and-limitations)
+- [Security and Responsible Usage](#security-and-responsible-usage)
 - [Troubleshooting](#troubleshooting)
 - [Contributing](#contributing)
 - [Resources](#resources)
@@ -51,7 +61,7 @@ The application is designed around three core ideas:
 2. **Understand:** Use AI-powered study tools to explore and learn from reading material.
 3. **Experience:** Interact with content through multilingual, speech and document workflows.
 
-## Key capabilities
+## Key Capabilities
 
 | Capability | Description |
 |---|---|
@@ -72,7 +82,7 @@ The application is designed around three core ideas:
 | Reading progress | Track reading minutes, completed books and saved favourites. |
 | User access | Register and sign in through the application's account interface. |
 
-## Sarvam AI integrations
+## Sarvam AI Integrations
 
 BookBuddy AI integrates multiple Sarvam AI products and workflows. Each integration serves a different purpose in the reading experience.
 
@@ -94,7 +104,7 @@ BookBuddy AI integrates multiple Sarvam AI products and workflows. Each integrat
 | Sarvam Voice Agents | Browser voice-session integration | Interactive AI voice conversations |
 | Sarvam Cowork | Source-grounded task handoff | Preparing reading tasks for the Cowork workspace |
 
-### 1. Token Factory — Multi-model AI access
+### 1. Token Factory — Multi-model AI Access
 
 Token Factory provides the model-selection workflow within BookBuddy AI.
 
@@ -121,7 +131,7 @@ The integration uses the Sarvam Chat Completions API.
 
 Model availability depends on the user's Sarvam account and enabled access.
 
-### 2. Sarvam Prism — Structured reading evaluation
+### 2. Sarvam Prism — Structured Reading Evaluation
 
 Prism is integrated as a structured decision-making workflow rather than a conventional chat interface.
 
@@ -136,11 +146,12 @@ BookBuddy sends reading-passage content for evaluation and presents structured r
 
 The results are intended as AI-generated estimates and should not be interpreted as guaranteed academic assessments.
 
-### 3. Mayura and Sarvam Translate — Multilingual reading
+### 3. Mayura and Sarvam Translate — Multilingual Reading
 
 BookBuddy uses Mayura and Sarvam Translate to make reading material accessible across supported Indian languages.
 
 The application includes:
+
 - English-to-Indic translation workflows
 - Indic-to-English translation workflows
 - Translation between supported Indian languages
@@ -151,7 +162,7 @@ Mayura is used for its supported language pairs, while Sarvam Translate provides
 
 The application does not assume that every Sarvam product supports the same languages.
 
-### 4. Bulbul — Text-to-speech
+### 4. Bulbul — Text-to-Speech
 
 Bulbul converts supported text into generated speech.
 
@@ -161,7 +172,7 @@ The integration includes the Bulbul v4 Flash workflow.
 
 Supported voices and languages depend on the model's published capabilities and the application's available selections.
 
-### 5. Saaras and Dictate — Speech-to-text
+### 5. Saaras and Dictate — Speech-to-Text
 
 The application includes two speech-processing workflows:
 
@@ -176,7 +187,7 @@ The application includes two speech-processing workflows:
 
 Supported formats and duration limits depend on the selected processing workflow and API constraints.
 
-### 6. Sarvam Vision — Document intelligence
+### 6. Sarvam Vision — Document Intelligence
 
 Document AI provides a document-processing workflow for supported scanned PDFs.
 
@@ -184,7 +195,7 @@ BookBuddy can submit scanned documents for text extraction and make the resultin
 
 The application includes a page limit for the scanned-PDF parsing workflow. Supported document languages and OCR capabilities depend on the selected API configuration.
 
-### 7. EmbeddingGemma 2 — Semantic retrieval
+### 7. EmbeddingGemma 2 — Semantic Retrieval
 
 EmbeddingGemma 2 powers semantic passage retrieval for longer reading material.
 
@@ -206,7 +217,7 @@ The application supports:
 
 The exact supported formats and language pairs are determined by the provider's API.
 
-### 9. Content Studio — Audio and video dubbing
+### 9. Content Studio — Audio and Video Dubbing
 
 The Content Studio integration provides an asynchronous dubbing workflow.
 
@@ -259,7 +270,7 @@ The optional official hosted widget embed code can also be configured through an
 
 The current integration provides a website voice experience. It should not be confused with a separate telephony deployment for inbound or outbound phone calls.
 
-### 12. Sarvam Cowork — Reading task handoff
+### 12. Sarvam Cowork — Reading Task Handoff
 
 The Cowork panel prepares a source-grounded task brief using the selected reading material, language, title and user objective.
 
@@ -267,7 +278,7 @@ Users can copy the prepared brief into the Sarvam Cowork workspace.
 
 **Important:** This is a copy-and-paste workspace handoff, not a direct programmatic Cowork agent API connection.
 
-## AI workflows and implementation
+## AI Workflows and Implementation
 
 The application combines multiple AI services into practical reading workflows.
 
@@ -284,7 +295,7 @@ The application combines multiple AI services into practical reading workflows.
 | Dubbing | Source media → Dubbing job → Status polling → Export |
 | Cowork handoff | Reading context → Structured task brief → Cowork workspace |
 
-## Repository structure
+## Repository Structure
 
 The repository is organised around a Flask backend, browser-based frontend, configuration files and supporting project documentation.
 
@@ -328,7 +339,7 @@ bookbuddy-ai/
 | `UPGRADE_NOTES.md` | Upgrade and integration notes |
 | `DEMO_PLAN.md` | Hackathon demonstration guide |
 
-## Getting started
+## Getting Started
 
 ### Prerequisites
 
@@ -342,14 +353,14 @@ Before running BookBuddy AI locally, make sure you have:
 
 Create or access your API credentials through the [Sarvam AI Dashboard](https://dashboard.sarvam.ai/).
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/shruyuna43-bit/bookbuddy-ai.git
 cd bookbuddy-ai
 ```
 
-### 2. Create a virtual environment
+### 2. Create a Virtual Environment
 
 **Windows PowerShell**
 
@@ -372,16 +383,16 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Install dependencies
+### 3. Install Dependencies
 
 ```bash
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 4. Configure environment variables
+### 4. Configure Environment Variables
 
-Create your local environment file:
+Create your local environment file.
 
 **Windows PowerShell**
 
@@ -391,9 +402,9 @@ Copy-Item .env.example .env
 
 Open `.env` and configure the required credentials.
 
-See [Environment configuration](#environment-configuration) below.
+See [Environment Configuration](#environment-configuration) below.
 
-### 5. Start the application
+### 5. Start the Application
 
 ```bash
 python app.py
@@ -405,7 +416,7 @@ Open the application in your browser:
 http://127.0.0.1:5000
 ```
 
-## Environment configuration
+## Environment Configuration
 
 BookBuddy AI uses environment variables to configure Sarvam services and application sessions.
 
@@ -440,7 +451,7 @@ Keep real credentials in your local `.env` file or your hosting provider's secre
 
 **Never commit `.env` or expose API keys in frontend JavaScript, screenshots, public documentation or GitHub.**
 
-## Running the application
+## Running the Application
 
 After launching the application, the following sequence is a useful first-time verification:
 
@@ -461,12 +472,16 @@ For voice cloning, use a clear reference recording and confirm that you have the
 
 ## Deployment
 
-BookBuddy AI includes a Render deployment configuration.
+The live BookBuddy AI application is deployed on Render.
 
-### Deploy using Render
+**Live application:** https://bookbuddy-ai.onrender.com/
+
+**GitHub source repository:** https://github.com/shruyuna43-bit/bookbuddy-ai
+
+### Deploy Using Render
 
 1. Push the repository to GitHub.
-2. Open [Render Dashboard](https://dashboard.render.com/).
+2. Open the [Render Dashboard](https://dashboard.render.com/).
 3. Create a new Web Service.
 4. Connect the `bookbuddy-ai` GitHub repository.
 5. Select the `main` branch.
@@ -474,7 +489,7 @@ BookBuddy AI includes a Render deployment configuration.
 7. Add your private environment variables in the Render dashboard.
 8. Start the deployment and wait for the build to complete.
 
-### Deployment commands
+### Deployment Commands
 
 If configuring the service manually:
 
@@ -496,19 +511,13 @@ gunicorn app:app
 /api/health
 ```
 
-The application uses the Render configuration file for its deployment settings.
+The deployed health-check URL is:
 
-After deployment, test the public website and its health endpoint.
-
-```text
-https://YOUR-RENDER-SERVICE.onrender.com/api/health
-```
-
-Replace the example hostname with your actual Render service URL.
+https://bookbuddy-ai.onrender.com/api/health
 
 For persistent account data, configure storage appropriately for your hosting environment. A local SQLite database on an ephemeral instance should not be assumed to survive redeployments or instance replacement.
 
-## API and technical reference
+## API and Technical Reference
 
 The project combines Sarvam API services with external book-discovery providers.
 
@@ -527,14 +536,18 @@ The project combines Sarvam API services with external book-discovery providers.
 | Semantic retrieval | EmbeddingGemma 2 |
 | Book discovery | Open Library and Gutendex |
 
-### Example: Check the application health
+### Example: Check the Application Health
 
 Once the Flask server is running, you can verify its health endpoint with Python:
 
 ```python
 import requests
 
+# Local development
 url = "http://127.0.0.1:5000/api/health"
+
+# For the deployed application, use:
+# url = "https://bookbuddy-ai.onrender.com/api/health"
 
 response = requests.get(url, timeout=10)
 
@@ -542,9 +555,9 @@ print("Status:", response.status_code)
 print("Response:", response.json())
 ```
 
-This example checks the local BookBuddy application. It does not make a direct Sarvam API request.
+This example checks the BookBuddy application. It does not make a direct Sarvam API request.
 
-## Language support and limitations
+## Language Support and Limitations
 
 BookBuddy AI brings together several language technologies, but individual Sarvam services have different supported-language lists.
 
@@ -557,7 +570,7 @@ BookBuddy AI brings together several language technologies, but individual Sarva
 
 A language appearing in the application's translation selector does not automatically mean that it is supported by every speech or document service.
 
-## Security and responsible usage
+## Security and Responsible Usage
 
 BookBuddy AI is a prototype and hackathon project. Keep the following considerations in mind:
 
@@ -570,7 +583,7 @@ BookBuddy AI is a prototype and hackathon project. Keep the following considerat
 - Uploaded documents and recordings may be processed by external service providers.
 - Only clone voices for which you have the necessary rights and consent.
 
-### Book catalogue and copyright
+### Book Catalogue and Copyright
 
 BookBuddy AI searches external book catalogues; it does not host or redistribute complete copyrighted books.
 
@@ -621,17 +634,25 @@ Please avoid committing API keys, personal recordings, private documents or othe
 - [Instant Voice Cloning](https://docs.sarvam.ai/api/api-guides-tutorials/voice-cloning/overview)
 - [Cowork Documentation](https://docs.sarvam.ai/cowork/build/chat)
 
-### External services
+### External Services
 
 - [Open Library](https://openlibrary.org/)
-- [Gutendex / Project Gutenberg catalogue API](https://gutendex.com/)
+- [Gutendex / Project Gutenberg Catalogue API](https://gutendex.com/)
 - [Render Documentation](https://render.com/docs)
 - [Flask Documentation](https://flask.palletsprojects.com/)
 
-### Project repository
+## Project Links
 
-[BookBuddy AI — GitHub](https://github.com/shruyuna43-bit/bookbuddy-ai)
+| Resource | Link |
+|---|---|
+| Live Website | https://bookbuddy-ai.onrender.com/ |
+| GitHub Repository | https://github.com/shruyuna43-bit/bookbuddy-ai |
+| GitHub Issues | https://github.com/shruyuna43-bit/bookbuddy-ai/issues |
 
 ## License
 
 This project is distributed under the terms described in the [LICENSE](LICENSE) file.
+
+---
+
+**BookBuddy AI — Making reading more accessible through multilingual AI.**
